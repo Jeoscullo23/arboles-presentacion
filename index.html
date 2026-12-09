@@ -1,0 +1,1571 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Operaciones básicas con árboles — Estructuras de Datos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0d1020; --bg2:#12162b; --panel:#171c35; --panel2:#1d2342; --line:#2a3160;
+  --ink:#e9ecf8; --mute:#9aa3c9; --dim:#6b74a0;
+  --acc:#6ea8ff; --acc2:#ffb454; --ok:#4cd39b; --bad:#ff6b6b; --vio:#b78cff;
+  --mono:'JetBrains Mono',Consolas,'Courier New',monospace;
+  --sans:'Inter',Segoe UI,system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:var(--sans);overflow:hidden}
+body{background:radial-gradient(1200px 700px at 85% -10%,#1b2450 0%,transparent 60%),radial-gradient(900px 600px at -10% 110%,#22183f 0%,transparent 55%),var(--bg)}
+.slide{position:absolute;inset:0 0 58px 0;padding:44px 6vw 30px;overflow-y:auto;opacity:0;pointer-events:none;transform:translateX(30px);transition:opacity .35s,transform .35s}
+.slide.on{opacity:1;pointer-events:auto;transform:none}
+.slide::-webkit-scrollbar{width:10px}.slide::-webkit-scrollbar-thumb{background:var(--line);border-radius:8px}
+.wrap{max-width:1280px;margin:0 auto}
+.kicker{font:600 13px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--acc);margin-bottom:6px}
+h1{font-size:clamp(34px,5vw,64px);line-height:1.05;margin:.2em 0;font-weight:800;letter-spacing:-.02em}
+h2{font-size:clamp(26px,3vw,40px);margin:0 0 18px;font-weight:800;letter-spacing:-.015em}
+h3{font-size:19px;margin:0 0 10px;font-weight:700}
+p,li{font-size:17px;line-height:1.55;color:#d4d8ee}
+.lead{font-size:20px;color:var(--mute);max-width:900px}
+.mute{color:var(--mute)} .small{font-size:14px}
+code,.mono{font-family:var(--mono);font-size:.92em;background:#0b0e1c;border:1px solid var(--line);padding:1px 6px;border-radius:6px;color:#ffd58f}
+b,strong{color:#fff}
+.grad{background:linear-gradient(90deg,var(--acc),var(--vio) 55%,var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.g-wide{display:grid;grid-template-columns:1.05fr 1.25fr;gap:22px;align-items:start}
+@media (max-width:1000px){.grid2,.grid3,.grid4,.g-wide{grid-template-columns:1fr}}
+.card{background:linear-gradient(180deg,var(--panel),var(--bg2));border:1px solid var(--line);border-radius:16px;padding:18px 20px}
+.card.acc{border-color:#3b5fa8}.card.warn{border-color:#7a5a2a}.card.ok{border-color:#2a6e55}.card.bad{border-color:#7a3a46}
+.card ul{margin:6px 0 0;padding-left:20px}.card li{font-size:15.5px;margin:4px 0}
+.pill{display:inline-block;font:600 12px var(--mono);padding:3px 9px;border-radius:99px;background:#22305a;color:#bcd3ff;margin:2px 4px 2px 0}
+.pill.o{background:#4a3416;color:#ffd08a}.pill.g{background:#173f31;color:#9ef0c9}.pill.r{background:#4a1d24;color:#ffb3b3}
+.big-num{font:800 44px var(--sans);line-height:1}
+table.t{width:100%;border-collapse:separate;border-spacing:0;font-size:14.5px;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+table.t th{background:#1f2650;color:#cdd6ff;text-align:left;padding:10px 12px;font-weight:700}
+table.t td{padding:9px 12px;border-top:1px solid var(--line);vertical-align:top;color:#d6daf0}
+table.t tr:nth-child(even) td{background:#141933}
+table.t td:first-child{font-weight:700;color:#fff}
+.ok-t{color:var(--ok);font-weight:700}.bad-t{color:var(--bad);font-weight:700}
+.flex{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+button,.btn{font:600 14px var(--sans);background:#243063;color:#e6ebff;border:1px solid #3a4890;border-radius:10px;padding:8px 14px;cursor:pointer;transition:.15s}
+button:hover{background:#2e3d7d}
+button.pri{background:linear-gradient(180deg,#4f8cff,#3568d8);border-color:#5d95ff;color:#fff}
+button.sel{background:#6ea8ff;color:#0b1020;border-color:#9cc3ff}
+input[type=text],input[type=number]{font:600 15px var(--mono);background:#0b0e1c;color:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 12px;width:110px}
+
+/* ===== árbol SVG ===== */
+.tree-svg{width:100%;height:auto;display:block;margin:0 auto;overflow:visible}
+.tn circle{fill:#1b2a52;stroke:#6ea8ff;stroke-width:2;transition:fill .25s,stroke .25s}
+.tn text{fill:#eef2ff;font:700 13px var(--mono);text-anchor:middle;dominant-baseline:central}
+.tn .bd{font:600 10px var(--mono);fill:var(--mute)}
+.tn .bd.badb{fill:var(--bad)}
+.tn.R circle{fill:#c63a3a;stroke:#ff9d9d}.tn.N circle{fill:#0e0f16;stroke:#8b93b8}
+.tn.visit circle{fill:#2a4a86;stroke:#9cc3ff}
+.tn.active circle{fill:#6ea8ff;stroke:#fff;stroke-width:3}.tn.active text:not(.bd){fill:#0b1020}
+.tn.path circle{stroke:var(--acc2);stroke-width:3.5}
+.tn.new circle,.tn.found circle{fill:var(--ok);stroke:#c9ffe8}.tn.new text:not(.bd),.tn.found text:not(.bd){fill:#06281b}
+.tn.del circle{fill:var(--bad);stroke:#ffd0d0}
+.tn.succ circle{fill:var(--acc2);stroke:#ffe2b8}.tn.succ text:not(.bd){fill:#2a1a00}
+.tn.p1 circle{fill:#b78cff;stroke:#fff}.tn.p2 circle{fill:var(--acc2);stroke:#fff}.tn.p2 text:not(.bd){fill:#2a1a00}
+.edge{stroke:#46528a;stroke-width:2;fill:none}
+.edge.sib{stroke:var(--acc2);stroke-dasharray:6 5}
+.edge.kid{stroke:var(--ok)}
+.vacio{font:600 14px var(--mono);color:var(--dim);padding:20px;text-align:center}
+.bt rect{fill:#1b2a52;stroke:#6ea8ff;stroke-width:2;rx:7}
+.bt text{fill:#eef2ff;font:700 12.5px var(--mono);text-anchor:middle;dominant-baseline:central}
+.bt line.div{stroke:#3d5aa0;stroke-width:1.5}
+
+/* ===== editor de código ===== */
+.runner{background:#0a0d1a;border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
+.rhead{display:flex;align-items:center;gap:10px;padding:9px 12px;background:#121735;border-bottom:1px solid var(--line)}
+.dots{display:flex;gap:6px}.dots i{width:11px;height:11px;border-radius:50%;display:block;background:#ff5f57}.dots i:nth-child(2){background:#febc2e}.dots i:nth-child(3){background:#28c840}
+.rtitle{font:600 13px var(--mono);color:var(--mute);flex:1}
+.rhead button{padding:6px 12px;font-size:13px}
+.editor{position:relative;height:var(--eh,340px);font:13.5px/1.55 var(--mono)}
+.editor pre,.editor textarea{position:absolute;inset:0;margin:0;padding:14px 16px;font:inherit;white-space:pre;overflow:auto;tab-size:2;border:0;outline:0}
+.editor pre{color:#d7def7;pointer-events:none}
+.editor textarea{background:transparent;color:transparent;caret-color:#fff;resize:none}
+.editor textarea::selection{background:#3a5aa866;color:transparent}
+.hk{color:#c792ea}.hs{color:#c3e88d}.hc{color:#6a7399;font-style:italic}.hn{color:#f78c6c}.hf{color:#82aaff}
+.out{border-top:1px solid var(--line);background:#080b16;min-height:70px;max-height:var(--oh,420px);overflow:auto;padding:10px 14px}
+.out .log{font:13px/1.5 var(--mono);color:#cfe3ff;white-space:pre-wrap;border-left:3px solid #2e4c8a;padding-left:9px;margin:3px 0}
+.out .err{font:13px var(--mono);color:#ffb3b3;border-left:3px solid var(--bad);padding-left:9px;margin:4px 0}
+.out .okm{font:12px var(--mono);color:#6fdcaa;margin-top:6px}
+.out .draw{background:#0f1428;border:1px solid #232a52;border-radius:12px;padding:8px 10px;margin:8px 0}
+.out .dt{font:600 12.5px var(--mono);color:var(--acc2);margin-bottom:4px}
+.out .ph{font:13px var(--mono);color:var(--dim)}
+
+/* ===== nav ===== */
+nav.bar{position:fixed;left:0;right:0;bottom:0;height:58px;display:flex;align-items:center;gap:12px;padding:0 18px;background:#0a0d1bcc;backdrop-filter:blur(8px);border-top:1px solid var(--line);z-index:9}
+nav.bar .prog{position:absolute;left:0;top:-3px;height:3px;background:linear-gradient(90deg,var(--acc),var(--vio),var(--acc2));transition:width .35s}
+nav.bar .ttl{flex:1;font:600 13px var(--mono);color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+nav.bar .cnt{font:700 14px var(--mono);color:#fff;min-width:70px;text-align:center}
+nav.bar select{background:#151a36;color:#dfe5ff;border:1px solid var(--line);border-radius:8px;padding:6px;font:13px var(--sans);max-width:280px}
+
+/* ===== portada ===== */
+.cover{display:flex;flex-direction:column;justify-content:center;min-height:100%}
+.chips span{display:inline-block;margin:6px 8px 0 0;padding:8px 14px;border-radius:12px;border:1px solid var(--line);background:#141a37;font-weight:600}
+.agenda{counter-reset:a;display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.agenda .card{position:relative;padding-top:46px}
+.agenda .card::before{counter-increment:a;content:"0" counter(a);position:absolute;top:12px;left:20px;font:800 24px var(--mono);color:var(--acc)}
+@media (max-width:1000px){.agenda{grid-template-columns:1fr}}
+
+/* ===== chips de recorrido ===== */
+.seq{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.seq div{width:58px;padding:6px 0;text-align:center;border-radius:10px;border:1px solid var(--line);background:#11152c;font:700 15px var(--mono);color:var(--dim)}
+.seq div small{display:block;font-size:10px;color:var(--dim);font-weight:400}
+.seq div.v{border-color:#3b64b5;color:#cfe0ff;background:#17244a}
+.seq div.a{background:#6ea8ff;color:#0b1020;border-color:#fff}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.aux{font:600 14px var(--mono);color:var(--acc2);min-height:22px}
+
+/* ===== heap array ===== */
+.arr{display:flex;gap:4px;flex-wrap:wrap;margin-top:10px}
+.arr div{width:52px;text-align:center;border:1px solid var(--line);border-radius:9px;padding:6px 0;background:#11152c;cursor:pointer;font:700 15px var(--mono)}
+.arr div small{display:block;font:500 10px var(--mono);color:var(--dim)}
+.arr div.p1{background:#b78cff;color:#160c2b}.arr div.p2{background:var(--acc2);color:#2a1a00}.arr div.active{background:var(--acc);color:#0b1020}
+
+/* ===== barras ===== */
+.bars .row{display:grid;grid-template-columns:200px 1fr 70px;align-items:center;gap:10px;margin:7px 0}
+.bars .lbl{font-size:14px;color:#cfd5f2}
+.bars .trk{height:22px;background:#10142a;border-radius:7px;overflow:hidden;border:1px solid #20274d}
+.bars .fill{height:100%;border-radius:6px;transition:width .6s cubic-bezier(.2,.8,.2,1)}
+.bars .val{font:700 15px var(--mono);text-align:right}
+.stat{display:flex;gap:14px;flex-wrap:wrap}
+.stat .card{padding:10px 16px;min-width:130px}
+.stat .k{font:600 11px var(--mono);color:var(--mute);text-transform:uppercase;letter-spacing:.08em}
+.stat .v{font:800 26px var(--mono)}
+.formula{font:600 17px var(--mono);background:#0b0e1c;border:1px solid var(--line);border-radius:12px;padding:12px 16px;color:#ffe0a8;text-align:center;margin:10px 0}
+.note{font-size:13.5px;color:var(--mute);border-left:3px solid var(--acc);padding-left:10px;margin-top:10px}
+.cap{font:600 12px var(--mono);color:var(--mute);text-align:center;margin-top:4px}
+.case h3 .pill{vertical-align:middle}
+.ba{display:grid;grid-template-columns:1fr 26px 1fr;align-items:center}
+.ba .arrow{font-size:22px;color:var(--acc2);text-align:center}
+.refs li{font-size:14px;margin:3px 0;color:#b9c0e0}
+.refs a{color:#9cc3ff}
+</style>
+</head>
+<body>
+
+<!-- =================================================================== -->
+<!-- 1. PORTADA -->
+<section class="slide" data-title="Portada">
+ <div class="wrap cover">
+  <div class="kicker">Estructuras de Datos · Unidad: Árboles</div>
+  <h1>Operaciones básicas<br>con <span class="grad">árboles</span></h1>
+  <p class="lead">Creación, inserción, eliminación, recorridos sistemáticos y balanceo: las cinco operaciones que deciden si un árbol ofrece acceso <b>logarítmico</b> garantizado o se degrada a una <b>lista enlazada</b>.</p>
+  <div class="chips"><span>🌱 Creación</span><span>➕ Inserción</span><span>✂️ Eliminación</span><span>🧭 Recorridos</span><span>⚖️ Balanceo</span></div>
+  <div class="grid2" style="margin-top:34px;align-items:center">
+   <div id="coverTree"></div>
+   <div class="card"><h3>Cómo usar esta presentación</h3>
+    <ul>
+     <li><b>← →</b> o <b>Espacio</b> para avanzar · <b>F</b> pantalla completa</li>
+     <li>Los bloques de código son <b>editables</b>: pulsa <b>▶ Ejecutar</b> (o <b>Ctrl + Enter</b>)</li>
+     <li><code>dibujar(raiz)</code> pinta el árbol resultante dentro de la salida</li>
+     <li>Diapositivas con botones = demostraciones interactivas</li>
+    </ul></div>
+  </div>
+ </div>
+</section>
+
+<!-- 2. AGENDA -->
+<section class="slide" data-title="Agenda">
+ <div class="wrap">
+  <div class="kicker">Hoja de ruta</div>
+  <h2>Agenda de la clase</h2>
+  <div class="agenda">
+   <div class="card"><h3>Fundamentos y creación</h3><p class="small mute">Definición formal, terminología, tipos de árbol binario, representación en memoria y construcción masiva en O(n).</p></div>
+   <div class="card"><h3>Inserción</h3><p class="small mute">TREE-INSERT en BST, claves duplicadas, y la división de nodos en árboles B.</p></div>
+   <div class="card"><h3>Eliminación</h3><p class="small mute">TRANSPLANT y los tres casos, la paradoja de Hibbard y la eliminación en árboles B y bases de datos.</p></div>
+   <div class="card"><h3>Recorridos</h3><p class="small mute">Preorden, inorden, postorden, por niveles, iterativos, Morris en O(1) y reconstrucción.</p></div>
+   <div class="card"><h3>Balanceo</h3><p class="small mute">Rotaciones, AVL, Rojo-Negro, WAVL y árboles B/B+, con sus cotas de altura.</p></div>
+   <div class="card"><h3>Práctica real</h3><p class="small mute">Laboratorio interactivo, evidencia empírica (Pfaff 2004) y uso en Linux, Java, C++, PostgreSQL, InnoDB y SQLite.</p></div>
+  </div>
+ </div>
+</section>
+
+<!-- 3. PANORAMA -->
+<section class="slide" data-title="Panorama de complejidades">
+ <div class="wrap">
+  <div class="kicker">Panorama</div>
+  <h2>¿Por qué importan estas operaciones?</h2>
+  <p class="lead">En un BST sin restricciones de altura, búsqueda, inserción y eliminación cuestan <b>O(h)</b>. Con entradas aleatorias h ≈ 2 ln n ≈ 1.39 log₂ n, pero con entradas <b>ordenadas</b> h = n − 1.</p>
+  <table class="t" style="margin-top:14px">
+   <tr><th>Operación</th><th>BST sin balanceo<br><span class="mute small">peor / promedio</span></th><th>AVL<br><span class="mute small">peor caso</span></th><th>Rojo-Negro<br><span class="mute small">peor caso</span></th><th>Árbol B / B+ (grado t)<br><span class="mute small">E/S de bloque</span></th></tr>
+   <tr><td>Creación vacía</td><td>O(1) — raíz nula</td><td>O(1)</td><td>O(1) — <code>RB_ROOT</code></td><td>Inicializar página raíz</td></tr>
+   <tr><td>Construcción masiva</td><td>O(n²) / O(n log n); <b>O(n)</b> desde ordenados</td><td>O(n log n); O(n) ordenados</td><td>O(n log n); O(n) <code>buildFromSorted</code></td><td>Carga ordenada por páginas</td></tr>
+   <tr><td>Inserción</td><td class="bad-t">O(n) / ~2 ln n</td><td>O(log n); ≤ 2 rotaciones</td><td>O(log n); ≤ 2 rotaciones</td><td>O(logₜ n) bloques</td></tr>
+   <tr><td>Eliminación</td><td class="bad-t">O(n); se degrada</td><td>O(log n); hasta O(log n) rotaciones</td><td>O(log n); ≤ 3 rotaciones</td><td>O(logₜ n) préstamo o fusión</td></tr>
+   <tr><td>Recorridos</td><td>Θ(n) tiempo; Θ(h) pila; O(1) Morris</td><td>Θ(n); pila O(log n)</td><td>Θ(n); pila O(log n)</td><td>Escaneo de hojas enlazadas (B+)</td></tr>
+  </table>
+  <p class="note">Convención de altura: aquí medimos en <b>aristas</b> (un nodo → 0, árbol vacío → −1), como NIST, MIT y CLRS. Pfaff (2004) cuenta niveles, lo que desplaza las fórmulas en exactamente una unidad.</p>
+ </div>
+</section>
+
+<!-- 4. FUNDAMENTOS -->
+<section class="slide" data-title="Fundamentos: definición y terminología">
+ <div class="wrap">
+  <div class="kicker">1 · Fundamentos</div>
+  <h2>¿Qué es un árbol?</h2>
+  <div class="g-wide">
+   <div>
+    <div class="card acc"><h3>Definición (MIT 6.042J)</h3>
+     <p style="margin:0">Un árbol es un <b>grafo simple, conexo y acíclico</b>. Equivale a:</p>
+     <ul>
+      <li>Existe un <b>único camino</b> entre todo par de vértices.</li>
+      <li>Es conexo con conectividad mínima: toda arista es de corte.</li>
+      <li>Es acíclico maximal: añadir una arista crea un ciclo.</li>
+      <li>En el caso finito: <code>|V| = |E| + 1</code>.</li>
+     </ul></div>
+    <div class="card" style="margin-top:14px"><h3>Vocabulario</h3>
+     <ul>
+      <li><b>Raíz</b>: vértice distinguido sin progenitor.</li>
+      <li><b>Hoja</b>: nodo sin hijos · <b>Interno</b>: el resto.</li>
+      <li><b>Grado</b>: número de hijos de un nodo.</li>
+      <li><b>Profundidad</b>: longitud del camino raíz → nodo.</li>
+      <li><b>Altura</b>: camino descendente más largo hasta una hoja.</li>
+     </ul></div>
+   </div>
+   <div class="card">
+    <svg viewBox="0 0 620 380" class="tree-svg" id="anatomia">
+     <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#ffb454"/></marker></defs>
+     <g font-family="JetBrains Mono" font-size="12" fill="#6b74a0">
+      <text x="10" y="58">prof. 0</text><text x="10" y="138">prof. 1</text><text x="10" y="218">prof. 2</text><text x="10" y="298">prof. 3</text>
+     </g>
+     <g stroke="#232a52" stroke-dasharray="3 6"><line x1="70" y1="54" x2="610" y2="54"/><line x1="70" y1="134" x2="610" y2="134"/><line x1="70" y1="214" x2="610" y2="214"/><line x1="70" y1="294" x2="610" y2="294"/></g>
+     <ellipse cx="225" cy="230" rx="130" ry="115" fill="#b78cff10" stroke="#b78cff" stroke-dasharray="6 5"/>
+     <text x="110" y="355" fill="#b78cff" font-family="Inter" font-weight="700" font-size="13">subárbol de B (altura 2)</text>
+     <g class="edge"><line x1="340" y1="54" x2="220" y2="134"/><line x1="340" y1="54" x2="460" y2="134"/><line x1="220" y1="134" x2="160" y2="214"/><line x1="220" y1="134" x2="285" y2="214"/><line x1="460" y1="134" x2="520" y2="214"/><line x1="285" y1="214" x2="245" y2="294"/></g>
+     <g class="tn"><circle cx="340" cy="54" r="22" style="fill:#6ea8ff;stroke:#fff"/><text x="340" y="54" style="fill:#0b1020">A</text></g>
+     <g class="tn"><circle cx="220" cy="134" r="22"/><text x="220" y="134">B</text></g>
+     <g class="tn"><circle cx="460" cy="134" r="22"/><text x="460" y="134">C</text></g>
+     <g class="tn"><circle cx="160" cy="214" r="22" style="fill:#1d5a43;stroke:#4cd39b"/><text x="160" y="214">D</text></g>
+     <g class="tn"><circle cx="285" cy="214" r="22"/><text x="285" y="214">E</text></g>
+     <g class="tn"><circle cx="520" cy="214" r="22" style="fill:#1d5a43;stroke:#4cd39b"/><text x="520" y="214">F</text></g>
+     <g class="tn"><circle cx="245" cy="294" r="22" style="fill:#1d5a43;stroke:#4cd39b"/><text x="245" y="294">G</text></g>
+     <g font-family="Inter" font-weight="700" font-size="13">
+      <text x="400" y="30" fill="#6ea8ff">raíz (grado 2)</text>
+      <text x="500" y="128" fill="#9aa3c9">nodo interno</text>
+      <text x="545" y="245" fill="#4cd39b">hoja</text>
+      <text x="300" y="300" fill="#4cd39b">hoja</text>
+     </g>
+     <line x1="590" y1="54" x2="590" y2="290" stroke="#ffb454" stroke-width="2" marker-end="url(#ar)"/>
+     <text x="560" y="175" fill="#ffb454" font-family="Inter" font-weight="800" font-size="13" transform="rotate(90 575 175)">altura del árbol = 3</text>
+    </svg>
+    <p class="cap">|V| = 7 vértices · |E| = 6 aristas → |V| = |E| + 1</p>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- 5. TIPOS DE ÁRBOL BINARIO -->
+<section class="slide" data-title="Tipos de árbol binario">
+ <div class="wrap">
+  <div class="kicker">1 · Fundamentos</div>
+  <h2>Taxonomía de árboles binarios (NIST / OpenDSA)</h2>
+  <div class="grid4">
+   <div class="card"><h3>Lleno <span class="mute small">(full)</span></h3><div id="tFull"></div><p class="small">Todo nodo tiene <b>0 o 2</b> hijos. Las hojas superan en 1 a los nodos internos.</p></div>
+   <div class="card"><h3>Completo <span class="mute small">(complete)</span></h3><div id="tComp"></div><p class="small">Todos los niveles llenos salvo el último, que se llena <b>de izquierda a derecha</b>.</p></div>
+   <div class="card"><h3>Perfecto <span class="mute small">(perfect)</span></h3><div id="tPerf"></div><p class="small">Todos los niveles completamente ocupados: n = 2<sup>h+1</sup> − 1.</p></div>
+   <div class="card"><h3>BST</h3><div id="tBst"></div><p class="small">Para todo nodo x: izquierda &lt; x &lt; derecha (o ≤ según la política de duplicados).</p></div>
+  </div>
+  <div class="grid2" style="margin-top:16px">
+   <div class="card warn"><h3>⚠ Divergencia terminológica</h3><p class="small" style="margin:0">Algunos libros clásicos llaman «completo» a lo que el NIST llama <b>perfecto</b>. Conviene fijar la convención al leer cotas en distintas fuentes.</p></div>
+   <div class="card ok"><h3>Corolario útil</h3><p class="small" style="margin:0">Todo árbol binario no vacío de <b>n</b> nodos tiene exactamente <b>n + 1</b> punteros nulos. Los árboles enhebrados y el recorrido de Morris aprovechan este hecho.</p></div>
+  </div>
+ </div>
+</section>
+
+<!-- 6. REPRESENTACIÓN -->
+<section class="slide" data-title="Representación en memoria">
+ <div class="wrap">
+  <div class="kicker">1 · Creación</div>
+  <h2>Tres modelos físicos de representación</h2>
+  <div class="grid3">
+   <div class="card"><h3>① Enlazada (nodos + punteros)</h3>
+<pre style="font:13px/1.5 var(--mono);background:#0b0e1c;border:1px solid var(--line);border-radius:10px;padding:10px;margin:6px 0;color:#d7def7;overflow:auto">struct Nodo {
+  int clave;
+  Nodo *izq, *der;
+  Nodo *padre;   // opcional
+  int altura;    // aumentación
+};</pre>
+    <ul><li>Es el estándar para BST dinámicos.</li><li>Linux usa nodos <b>intrusivos</b> (<code>struct rb_node</code> incrustado en los datos) para mejorar la localidad de caché.</li></ul></div>
+   <div class="card acc"><h3>② Arreglo implícito (heap)</h3>
+    <p class="small" style="margin:0">Haz clic en un nodo o en una celda.</p>
+    <div id="heapTree"></div>
+    <div class="arr" id="heapArr"></div>
+    <div class="formula" style="font-size:14px">padre ⌊(r−1)/2⌋ · izq 2r+1 · der 2r+2</div>
+    <div class="aux" id="heapInfo" style="font-size:13px"></div></div>
+   <div class="card"><h3>③ Primer hijo / siguiente hermano</h3>
+    <p class="small" style="margin:0 0 6px">Un árbol k-ario se representa como binario: la <span style="color:var(--ok);font-weight:700">izquierda</span> apunta al primer hijo y la <span style="color:var(--acc2);font-weight:700">derecha</span> al siguiente hermano.</p>
+    <svg viewBox="0 0 300 150" class="tree-svg" style="max-width:300px">
+     <g class="edge"><line x1="150" y1="25" x2="60" y2="80"/><line x1="150" y1="25" x2="150" y2="80"/><line x1="150" y1="25" x2="240" y2="80"/><line x1="60" y1="80" x2="30" y2="130"/><line x1="60" y1="80" x2="90" y2="130"/></g>
+     <g class="tn"><circle cx="150" cy="25" r="15"/><text x="150" y="25">R</text></g><g class="tn"><circle cx="60" cy="80" r="15"/><text x="60" y="80">A</text></g><g class="tn"><circle cx="150" cy="80" r="15"/><text x="150" y="80">B</text></g><g class="tn"><circle cx="240" cy="80" r="15"/><text x="240" y="80">C</text></g><g class="tn"><circle cx="30" cy="130" r="15"/><text x="30" y="130">D</text></g><g class="tn"><circle cx="90" cy="130" r="15"/><text x="90" y="130">E</text></g>
+    </svg>
+    <div class="cap">árbol general ↓ representación binaria</div>
+    <div id="fcnsTree"></div></div>
+  </div>
+ </div>
+</section>
+
+<!-- 7. CREACIÓN -->
+<section class="slide" data-title="Creación y construcción masiva">
+ <div class="wrap">
+  <div class="kicker">1 · Creación</div>
+  <h2>Crear un árbol: vacío en O(1), masivo en O(n)</h2>
+  <div class="g-wide">
+   <div>
+    <div class="card"><h3>Árbol vacío</h3><p class="small" style="margin:0">Basta con inicializar la raíz a <code>null</code> o a un centinela (<code>T.nil</code>, <code>RB_ROOT</code>) en <b>O(1)</b>.</p></div>
+    <div class="card" style="margin-top:12px"><h3>Construcción masiva de n elementos</h3>
+     <ul>
+      <li>Insertando uno a uno: <b>O(n·h)</b>, es decir O(n log n) si está balanceado.</li>
+      <li class="bad-t">BST simple con entrada ordenada: O(n²).</li>
+      <li class="ok-t">Entrada ya ordenada: <b>O(n)</b> dividiendo por el punto medio.</li>
+     </ul></div>
+    <div class="card acc" style="margin-top:12px"><h3>En la práctica</h3><p class="small" style="margin:0"><code>TreeMap(SortedMap m)</code> de Java usa <code>buildFromSorted()</code>, y el constructor por rango ordenado de <code>std::map</code> garantiza tiempo lineal.</p></div>
+   </div>
+   <div class="runner" data-code="c-crear" data-title="creacion.js" style="--eh:330px"></div>
+  </div>
+ </div>
+</section>
+
+<!-- 8. INSERCIÓN BST -->
+<section class="slide" data-title="Inserción en BST">
+ <div class="wrap">
+  <div class="kicker">2 · Inserción</div>
+  <h2>TREE-INSERT: bajar comparando hasta encontrar <code>null</code></h2>
+  <div class="g-wide">
+   <div>
+    <div class="card"><h3>Algoritmo (CLRS / Princeton)</h3>
+     <ul>
+      <li>Si <code>z.clave &lt; x.clave</code> vamos a la izquierda; si no, a la derecha.</li>
+      <li>La inserción siempre termina en una <b>hoja</b>, que reemplaza una referencia nula.</li>
+      <li>La versión iterativa necesita un puntero <b>rezagado</b> <code>y</code> al padre.</li>
+      <li>La versión recursiva devuelve la nueva referencia del subárbol.</li>
+      <li>Coste: <b>O(h)</b>, más actualizar los campos aumentados (size, altura) al volver.</li>
+     </ul></div>
+    <div class="card warn" style="margin-top:12px"><h3>Claves duplicadas</h3>
+     <ul>
+      <li><code>std::map::insert</code> <b>rechaza</b> el duplicado; <code>put</code> en un diccionario <b>sobrescribe</b> el valor.</li>
+      <li><code>std::multimap</code> coloca la clave equivalente en el <code>upper_bound</code> (WG21 N1780).</li>
+      <li>Insertar con pista (<code>emplace_hint</code>) cuesta <b>O(1) amortizado</b>.</li>
+     </ul></div>
+   </div>
+   <div class="runner" data-code="c-insertar" data-title="insercion_bst.js" style="--eh:350px"></div>
+  </div>
+ </div>
+</section>
+
+<!-- 9. INSERCIÓN ÁRBOL B -->
+<section class="slide" data-title="Inserción en árboles B">
+ <div class="wrap">
+  <div class="kicker">2 · Inserción multi-vía</div>
+  <h2>Árbol B: dividir antes de bajar (B-TREE-INSERT)</h2>
+  <div class="g-wide">
+   <div>
+    <div class="card"><h3>Grado mínimo t ≥ 2</h3><p class="small" style="margin:0">Todo nodo que no sea la raíz guarda entre <b>t−1</b> y <b>2t−1</b> claves. Todas las hojas están al <b>mismo nivel</b>.</p></div>
+    <div class="card acc" style="margin-top:12px"><h3>Una sola pasada descendente</h3>
+     <ul>
+      <li>Si la raíz está llena, se crea una raíz nueva <code>s</code> y se divide la antigua. <b>Es la única forma de que el árbol B crezca en altura</b>, y lo hace hacia arriba.</li>
+      <li>Antes de bajar a un hijo lleno se ejecuta <code>SPLIT-CHILD</code> de forma preventiva.</li>
+      <li>Cada división cuesta Θ(t) de CPU. En total: O(logₜ n) accesos a disco.</li>
+     </ul></div>
+    <div class="card" style="margin-top:12px"><h3>B+ en motores reales</h3><p class="small" style="margin:0">Cuando una hoja se desborda se divide y la clave menor de la hoja derecha se <b>copia</b> al padre. InnoDB deja 1/16 libre por página (15/16 de llenado) en las cargas secuenciales.</p></div>
+   </div>
+   <div class="runner" data-code="c-btree" data-title="arbol_b.js" style="--eh:350px"></div>
+  </div>
+ </div>
+</section>
+
+<!-- 10. ELIMINACIÓN CASOS -->
+<section class="slide" data-title="Eliminación: los tres casos">
+ <div class="wrap">
+  <div class="kicker">3 · Eliminación</div>
+  <h2>TREE-DELETE con TRANSPLANT: tres casos exhaustivos</h2>
+  <p class="lead" style="margin-top:0"><code>TRANSPLANT(T,u,v)</code> reemplaza el subárbol con raíz en <b>u</b> por el subárbol con raíz en <b>v</b>, actualizando el puntero del padre de u.</p>
+  <div class="grid3">
+   <div class="card case"><h3><span class="pill r">Caso 1</span> sin hijo izquierdo</h3><div id="del1"></div><p class="small">Se ejecuta <code>TRANSPLANT(T, z, z.der)</code>. Si z es una hoja, simplemente queda desvinculado.</p></div>
+   <div class="card case"><h3><span class="pill r">Caso 2</span> solo hijo izquierdo</h3><div id="del2"></div><p class="small">Se ejecuta <code>TRANSPLANT(T, z, z.izq)</code> y el subárbol izquierdo sube al lugar de z.</p></div>
+   <div class="card case"><h3><span class="pill r">Caso 3</span> dos hijos</h3><div id="del3"></div><p class="small">El sucesor <span style="color:var(--acc2);font-weight:700">y = MIN(z.der)</span> no tiene hijo izquierdo y ocupa el lugar de z.</p></div>
+  </div>
+  <p class="note"><span style="color:var(--bad)">■</span> nodo a eliminar · <span style="color:var(--acc2)">■</span> sucesor inorden · <span style="color:var(--ok)">■</span> nodo que ocupa el hueco. En C++, <code>erase</code> debe <b>reenlazar punteros</b> en vez de copiar el sucesor, porque solo puede invalidar los iteradores del elemento eliminado ([associative.reqmts] ¶9).</p>
+ </div>
+</section>
+
+<!-- 11. ELIMINACIÓN CÓDIGO -->
+<section class="slide" data-title="Eliminación: código">
+ <div class="wrap">
+  <div class="kicker">3 · Eliminación</div>
+  <h2>Eliminación de Hibbard (1962) en código</h2>
+  <div class="g-wide">
+   <div>
+    <div class="card"><h3>Formulación recursiva (Princeton)</h3>
+     <ul>
+      <li>Si falta un hijo, devolvemos el otro (casos 1 y 2).</li>
+      <li>Con dos hijos: <code>x = min(t.der)</code>, <code>x.der = deleteMin(t.der)</code>, <code>x.izq = t.izq</code>.</li>
+      <li>Coste <b>O(h)</b>.</li>
+     </ul></div>
+    <div class="card warn" style="margin-top:12px"><h3>Árbol B: evitar el subdesbordamiento</h3>
+     <ul>
+      <li><b>Caso 1</b>: la clave está en una hoja → se borra directamente.</li>
+      <li><b>Caso 2</b>: está en un nodo interno → se sustituye por su predecesor o sucesor, o se <b>fusionan</b> los hijos.</li>
+      <li><b>Caso 3a</b>: <b>préstamo</b> de un hermano con al menos t claves.</li>
+      <li><b>Caso 3b</b>: <b>fusión</b> con un hermano. Si la raíz se vacía, la altura baja en 1.</li>
+     </ul></div>
+   </div>
+   <div class="runner" data-code="c-eliminar" data-title="eliminacion_bst.js" style="--eh:350px"></div>
+  </div>
+ </div>
+</section>
+
+<!-- 12. HIBBARD -->
+<section class="slide" data-title="Paradoja de Hibbard y bases de datos">
+ <div class="wrap">
+  <div class="kicker">3 · Degradación estructural</div>
+  <h2>La paradoja de la eliminación: hacia Θ(√n)</h2>
+  <div class="grid2">
+   <div>
+    <div class="card"><h3>Una historia en cuatro actos</h3>
+     <ul>
+      <li><b>1962 · Hibbard</b>: tras una eliminación aleatoria, la distribución de formas <b>sigue siendo aleatoria</b>.</li>
+      <li><b>1975 · Knott</b>: una inserción posterior <b>rompe</b> esa aleatoriedad.</li>
+      <li><b>1978 · Jonassen y Knuth</b>: con solo 3 elementos, la probabilidad de forma balanceada pasa de 1/3 a 2/5.</li>
+      <li><b>1983–1990 · Eppinger, Culberson y Munro</b>: tras muchos pares inserción-eliminación, sustituir siempre por el sucesor <b>inclina el árbol a la izquierda</b>.</li>
+     </ul></div>
+    <div class="flex" style="margin-top:14px">
+     <div class="card" style="flex:1;text-align:center"><div class="big-num" style="color:var(--acc)">0.333</div><div class="small mute">3 inserciones</div></div>
+     <div class="card" style="flex:1;text-align:center"><div class="big-num" style="color:var(--acc2)">0.400</div><div class="small mute">3 ins. + 1 elim. + 1 ins.</div></div>
+     <div class="card bad" style="flex:1;text-align:center"><div class="big-num" style="color:var(--bad)">Θ(√n)</div><div class="small mute">degradación sostenida</div></div>
+    </div>
+    <p class="note">Conclusión de ingeniería: <b>ningún sistema dinámico de producción usa BST sin balanceo.</b></p>
+   </div>
+   <div>
+    <div class="card acc"><h3>🐘 PostgreSQL (nbtree)</h3><p class="small" style="margin:0">Usa una versión simplificada de Lanin y Shasha: una página solo se elimina cuando queda <b>vacía</b>, y lo hace en dos fases (<i>half-dead</i> → <i>deleted</i>), bloqueando las páginas en orden izquierda → objetivo → derecha. Además aplica <b>eliminación bottom-up</b> contra la acumulación de versiones de tuplas.</p></div>
+    <div class="card acc" style="margin-top:12px"><h3>🐬 MySQL InnoDB</h3><p class="small" style="margin:0">La contracción se regula con <code>MERGE_THRESHOLD</code> (50 % por defecto): solo cuando la ocupación de una página baja de ese umbral el motor intenta fusionarla con una adyacente.</p></div>
+    <div class="card" style="margin-top:12px"><h3>¿Y la solución teórica?</h3><p class="small" style="margin:0">La pregunta de Knuth quedó resuelta con la <b>eliminación aleatorizada</b> de los BST aleatorizados (Martínez y Roura, JACM 1998), que preserva la aleatoriedad.</p></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- 13. RECORRIDOS INTERACTIVO -->
+<section class="slide" data-title="Recorridos sistemáticos (animación)">
+ <div class="wrap">
+  <div class="kicker">4 · Recorridos</div>
+  <h2>Cuatro recorridos, cuatro órdenes distintos</h2>
+  <div class="g-wide">
+   <div class="card">
+    <div class="tabs" id="travTabs">
+     <button data-m="pre" class="sel">Preorden<br><small>Nodo · Izq · Der</small></button>
+     <button data-m="in">Inorden<br><small>Izq · Nodo · Der</small></button>
+     <button data-m="post">Postorden<br><small>Izq · Der · Nodo</small></button>
+     <button data-m="lvl">Por niveles<br><small>BFS · cola FIFO</small></button>
+    </div>
+    <div id="travTree"></div>
+    <div class="flex" style="justify-content:center">
+     <button id="tvReset">⏮</button><button id="tvPrev">◀</button><button id="tvPlay" class="pri">▶ Reproducir</button><button id="tvNext">▶|</button>
+     <span class="mono" id="tvStep">Paso 0 / 9</span>
+    </div>
+    <div class="aux" id="tvAux" style="text-align:center;margin-top:8px"></div>
+   </div>
+   <div>
+    <div class="seq" id="travSeq"></div>
+    <div class="card acc" id="travInfo"></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- 14. RECORRIDOS CÓDIGO -->
+<section class="slide" data-title="Recorridos: código">
+ <div class="wrap">
+  <div class="kicker">4 · Recorridos</div>
+  <h2>Recursivos, iterativos y Morris en espacio O(1)</h2>
+  <div class="g-wide">
+   <div>
+    <div class="card"><h3>Θ(n) siempre</h3><p class="small" style="margin:0">El árbol de llamadas recursivas es un árbol binario lleno con n llamadas reales y <b>n + 1</b> llamadas nulas, es decir 2n + 1 invocaciones de coste Θ(1) (UT Arlington CSE 3318).</p></div>
+    <div class="card" style="margin-top:12px"><h3>Espacio auxiliar</h3>
+     <ul>
+      <li>DFS recursivo: <b>Θ(h)</b> marcos de pila, con riesgo de desbordamiento si el árbol es profundo.</li>
+      <li>DFS iterativo: pila LIFO explícita en el <i>heap</i>.</li>
+      <li>BFS: cola FIFO de tamaño ⌈n/2⌉ en el último nivel.</li>
+      <li>Morris (1979): <b>O(1)</b> con hilos temporales, pero <b>muta</b> el árbol y no es seguro con lectores concurrentes.</li>
+     </ul></div>
+   </div>
+   <div class="runner" data-code="c-recorridos" data-title="recorridos.js" style="--eh:360px"></div>
+  </div>
+ </div>
+</section>
+
+<!-- 15. TÉCNICAS + RECONSTRUCCIÓN -->
+<section class="slide" data-title="Técnicas de recorrido y reconstrucción">
+ <div class="wrap">
+  <div class="kicker">4 · Recorridos</div>
+  <h2>Compromisos de memoria y reconstrucción única</h2>
+  <div class="g-wide">
+   <div>
+    <table class="t">
+     <tr><th>Técnica</th><th>Auxiliar</th><th>Espacio</th><th>Concurrencia</th><th>Uso</th></tr>
+     <tr><td>DFS recursivo</td><td>pila del sistema</td><td>Θ(h)</td><td class="ok-t">solo lectura</td><td>clonar, ordenar, destruir</td></tr>
+     <tr><td>DFS iterativo</td><td>pila LIFO</td><td>Θ(h)</td><td class="ok-t">solo lectura</td><td>árboles profundos</td></tr>
+     <tr><td>Por niveles</td><td>cola FIFO</td><td>Θ(w)</td><td class="ok-t">solo lectura</td><td>capas, montículos</td></tr>
+     <tr><td>Morris</td><td>hilos temporales</td><td>O(1)</td><td class="bad-t">muta el árbol</td><td>memoria estricta</td></tr>
+     <tr><td>Puntero padre / enhebrado</td><td>campo fijo por nodo</td><td>O(1)</td><td class="ok-t">admite modificaciones</td><td>iteradores de <code>std::map</code> y Linux</td></tr>
+    </table>
+    <div class="card" style="margin-top:14px"><h3>¿Qué pares de recorridos determinan el árbol? (Sahni, UF)</h3>
+     <div class="flex"><span class="pill g">Inorden + Preorden ✓</span><span class="pill g">Inorden + Postorden ✓</span><span class="pill g">Inorden + Niveles ✓</span><span class="pill r">Pre + Post ✗</span><span class="pill r">Pre + Niveles ✗</span><span class="pill r">Post + Niveles ✗</span></div>
+     <p class="small" style="margin-bottom:0">Excepciones: en un árbol <b>lleno</b>, Pre + Post basta. En un <b>BST</b> basta con el preorden, porque el inorden es la lista ordenada de las claves.</p>
+     <div class="grid2" style="margin-top:6px"><div><div id="amb1"></div><div class="cap">b es hijo izquierdo</div></div><div><div id="amb2"></div><div class="cap">b es hijo derecho</div></div></div>
+     <p class="cap">Ambos árboles tienen preorden = <b>ab</b> y postorden = <b>ba</b>, así que ese par es ambiguo.</p>
+    </div>
+   </div>
+   <div class="runner" data-code="c-reconstruir" data-title="reconstruccion.js" style="--eh:330px"></div>
+  </div>
+ </div>
+</section>
+
+<!-- 16. BALANCEO: POR QUÉ -->
+<section class="slide" data-title="Balanceo: por qué es necesario">
+ <div class="wrap">
+  <div class="kicker">5 · Balanceo</div>
+  <h2>El balanceo acota la altura a O(log n)</h2>
+  <div class="g-wide">
+   <div>
+    <div class="card"><h3>Altura esperada de un BST aleatorio (Devroye 1986, Reed 2003)</h3>
+     <div class="formula">E[Hₙ] = 4.311·ln n − 1.953·ln ln n + O(1)</div>
+     <p class="small" style="margin:0">Eso equivale a unos <b>2.99 log₂ n</b>, casi el triple de la altura óptima ⌊log₂ n⌋. Con entrada ordenada, h = n − 1.</p></div>
+    <div class="card acc" style="margin-top:12px"><h3>Cotas de peor caso</h3>
+     <ul>
+      <li><b>AVL</b>: h &lt; 1.44042·log₂(n+2) − 1.32772</li>
+      <li><b>Rojo-Negro</b>: h ≤ 2·log₂(n+1)</li>
+      <li><b>Árbol B</b>: h ≤ logₜ((n+1)/2)</li>
+     </ul></div>
+    <div class="flex" style="margin-top:12px" id="hcBtns"><span class="mute small">n =</span><button data-n="0">10³</button><button data-n="1" class="sel">10⁶</button><button data-n="2">10⁹</button></div>
+   </div>
+   <div class="card">
+    <h3>Altura máxima (en aristas) para <span id="hcN" class="grad">n = 10⁶</span></h3>
+    <div class="bars" id="hcBars"></div>
+    <h3 style="margin-top:18px">Árboles B: niveles de bloque</h3>
+    <div class="bars" id="hcBars2"></div>
+    <p class="note">Con t = 256, mil millones de claves caben en <b>3 niveles</b>, y solo hacen falta 2 lecturas físicas si la raíz permanece en memoria.</p>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- 17. ROTACIONES -->
+<section class="slide" data-title="Rotaciones">
+ <div class="wrap">
+  <div class="kicker">5 · Balanceo</div>
+  <h2>La operación atómica: la rotación</h2>
+  <div class="g-wide">
+   <div>
+    <div class="card"><h3>Propiedades</h3>
+     <ul>
+      <li>Actualiza un número <b>constante</b> de punteros: O(1).</li>
+      <li>Cambia profundidades <b>sin alterar el orden inorden</b>.</li>
+      <li>Solo cambian los subárboles de X e Y, así que <code>altura</code>, <code>size</code> o <code>max_hi</code> se recalculan en O(1).</li>
+      <li><b>Universalidad</b> (MIT 6.006): cualquier árbol se transforma en cualquier otro con el mismo inorden en O(n) rotaciones.</li>
+     </ul></div>
+<pre style="font:13px/1.55 var(--mono);background:#0b0e1c;border:1px solid var(--line);border-radius:12px;padding:12px;color:#d7def7;margin-top:12px;overflow:auto"><span class="hk">function</span> <span class="hf">rotarIzquierda</span>(x) {
+  <span class="hk">const</span> y = x.der;   <span class="hc">// Y sube</span>
+  x.der = y.izq;      <span class="hc">// B cambia de padre</span>
+  y.izq = x;          <span class="hc">// X baja a la izquierda</span>
+  <span class="hk">return</span> y;          <span class="hc">// nueva raíz del subárbol</span>
+}</pre>
+   </div>
+   <div class="card">
+    <svg viewBox="0 0 440 300" class="tree-svg" id="rotSvg"></svg>
+    <div class="flex" style="justify-content:center;margin-top:6px">
+     <button id="rotL" class="pri">↺ Rotar a la izquierda (sobre X)</button>
+     <button id="rotR">↻ Rotar a la derecha (sobre Y)</button>
+    </div>
+    <div class="formula" id="rotIn" style="font-size:15px">Inorden: A · X · B · Y · C &nbsp;✓ se preserva</div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- 18. AVL -->
+<section class="slide" data-title="Árboles AVL">
+ <div class="wrap">
+  <div class="kicker">5 · Balanceo · 1962</div>
+  <h2>Árboles AVL: balance estricto por altura</h2>
+  <div class="g-wide">
+   <div>
+    <div class="card"><h3>Adelson-Velskii y Landis</h3>
+     <div class="formula">sesgo(x) = h(x.der) − h(x.izq) ∈ {−1, 0, +1}</div>
+     <p class="small" style="margin:0">El mínimo de nodos de un AVL de altura h sigue a Fibonacci: <code>N(h) = 1 + N(h−1) + N(h−2) = F<sub>h+3</sub> − 1</code>, lo que da h &lt; 1.44·log₂(n+2) − 1.328.</p></div>
+    <div class="card acc" style="margin-top:12px"><h3>Rebalanceo cuando sesgo(B) = +2 y F es su hijo derecho</h3>
+     <ul>
+      <li>sesgo(F) ∈ {0, +1} → <b>rotación simple</b> a la izquierda sobre B.</li>
+      <li>sesgo(F) = −1 → <b>rotación doble</b>: derecha sobre F y luego izquierda sobre B.</li>
+     </ul></div>
+    <div class="card warn" style="margin-top:12px"><h3>Asimetría</h3><p class="small" style="margin:0">Una <b>inserción</b> se arregla con un solo rebalanceo local (1 o 2 rotaciones). Una <b>eliminación</b> puede propagarse hasta la raíz: Ω(log n) rotaciones.</p></div>
+   </div>
+   <div class="runner" data-code="c-avl" data-title="avl.js" style="--eh:370px"></div>
+  </div>
+ </div>
+</section>
+
+<!-- 19. ROJO-NEGRO -->
+<section class="slide" data-title="Árboles Rojo-Negro">
+ <div class="wrap">
+  <div class="kicker">5 · Balanceo · 1972 / 1978</div>
+  <h2>Árboles Rojo-Negro: un bit de color por nodo</h2>
+  <div class="g-wide">
+   <div>
+    <div class="card"><h3>Los cinco axiomas (CLRS)</h3>
+     <ol style="margin:4px 0;padding-left:20px">
+      <li>Todo nodo es rojo o negro.</li>
+      <li>La raíz es negra.</li>
+      <li>Toda hoja externa (NIL) es negra.</li>
+      <li>Un nodo rojo tiene sus dos hijos negros.</li>
+      <li>Todo camino de un nodo a sus hojas tiene el mismo número de nodos negros: la <b>altura negra</b>.</li>
+     </ol>
+     <div class="formula">bh(raíz) ≥ h/2 ⇒ h ≤ 2·log₂(n+1)</div></div>
+    <div class="card acc" style="margin-top:12px"><h3>Trabajo estructural acotado</h3>
+     <ul>
+      <li>INSERT-FIXUP: ≤ <b>2</b> rotaciones (tío rojo → recolorear; tío negro → rotar).</li>
+      <li>DELETE-FIXUP: ≤ <b>3</b> rotaciones (déficit de «doble negro»).</li>
+      <li><b>O(1) amortizado</b> por operación en mezclas de inserciones y eliminaciones (MIT 6.046J).</li>
+      <li>Es <b>isomorfo</b> a un árbol 2-3-4; el LLRB de Sedgewick, a un árbol 2-3.</li>
+     </ul></div>
+   </div>
+   <div class="runner" data-code="c-rn" data-title="rojo_negro_llrb.js" style="--eh:370px"></div>
+  </div>
+ </div>
+</section>
+
+<!-- 20. COMPARATIVA -->
+<section class="slide" data-title="WAVL, B/B+ y comparativa">
+ <div class="wrap">
+  <div class="kicker">5 · Balanceo · comparativa</div>
+  <h2>WAVL, árboles B/B+ y comparación de esquemas</h2>
+  <div class="g-wide">
+   <div>
+    <table class="t">
+     <tr><th>Esquema</th><th>Invariante</th><th>Cota de h</th><th>Inserción</th><th>Eliminación</th></tr>
+     <tr><td>AVL (1962)</td><td>|h(I) − h(D)| ≤ 1</td><td>&lt; 1.44 log₂ n</td><td>≤ 2 rot. / O(1)</td><td class="bad-t">Ω(log n)</td></tr>
+     <tr><td>Rojo-Negro</td><td>sin rojos seguidos; altura negra igual</td><td>≤ 2 log₂(n+1)</td><td>≤ 2 rot. / O(1)</td><td class="ok-t">≤ 3 rot. / O(1)</td></tr>
+     <tr><td>WAVL (2015)</td><td>diferencias de rango en {1, 2}; hojas de rango 0</td><td>≤ min{log<sub>φ</sub> m, 2 log₂ n}</td><td>≤ 2 rot. / O(1)</td><td class="ok-t">≤ 2 rot. / O(1)</td></tr>
+     <tr><td>B / B+</td><td>hojas al mismo nivel; t−1 a 2t−1 claves</td><td>≤ logₜ((n+1)/2)</td><td>hasta h divisiones</td><td>hasta h fusiones</td></tr>
+    </table>
+    <div class="grid2" style="margin-top:14px">
+     <div class="card"><h3>WAVL (Haeupler, Sen y Tarjan)</h3><p class="small" style="margin:0">Sin eliminaciones es idéntico a un AVL. Con eliminaciones su altura se degrada suavemente. Admite rebalanceo <b>top-down</b> bloqueando solo O(1) nodos.</p></div>
+     <div class="card"><h3>B+ en producción</h3><p class="small" style="margin:0">Los nodos internos solo guardan claves guía; los registros están en <b>hojas doblemente enlazadas</b>, ideales para consultas por rango.</p></div>
+    </div>
+   </div>
+   <div class="runner" data-code="c-alturas" data-title="cotas_altura.js" style="--eh:300px"></div>
+  </div>
+ </div>
+</section>
+
+<!-- 21. LABORATORIO -->
+<section class="slide" data-title="Laboratorio interactivo: BST vs AVL">
+ <div class="wrap">
+  <div class="kicker">Laboratorio</div>
+  <h2>Pruébalo: inserta, busca y elimina</h2>
+  <div class="card">
+   <div class="flex" style="justify-content:space-between">
+    <div class="flex">
+     <span class="mute small">Modo:</span>
+     <button id="pgBst">BST sin balanceo</button><button id="pgAvl" class="sel">AVL</button>
+    </div>
+    <div class="flex">
+     <input type="number" id="pgVal" placeholder="clave" value="42">
+     <button class="pri" id="pgIns">➕ Insertar</button><button id="pgFind">🔍 Buscar</button><button id="pgDel">✂️ Eliminar</button>
+    </div>
+    <div class="flex">
+     <button id="pgSorted">1…15 ordenados</button><button id="pgRand">10 aleatorios</button><button id="pgClear">Limpiar</button>
+    </div>
+   </div>
+   <div class="stat" style="margin:14px 0">
+    <div class="card"><div class="k">nodos n</div><div class="v" id="pgN">0</div></div>
+    <div class="card"><div class="k">altura h</div><div class="v" id="pgH">—</div></div>
+    <div class="card"><div class="k">óptima ⌊log₂ n⌋</div><div class="v" id="pgOpt">—</div></div>
+    <div class="card"><div class="k">rotaciones (última op.)</div><div class="v" id="pgRot">0</div></div>
+    <div class="card" style="flex:1"><div class="k">registro</div><div class="mono" id="pgMsg" style="background:none;border:0;padding:0;color:var(--acc2)">Inserta claves para empezar. La etiqueta de cada nodo muestra su sesgo.</div></div>
+   </div>
+   <div id="pgTree" style="min-height:260px"></div>
+  </div>
+ </div>
+</section>
+
+<!-- 22. EVIDENCIA EMPÍRICA -->
+<section class="slide" data-title="Evidencia empírica (Pfaff 2004)">
+ <div class="wrap">
+  <div class="kicker">6 · Evidencia empírica</div>
+  <h2>Pfaff (ACM SIGMETRICS 2004): la teoría frente a la práctica</h2>
+  <div class="g-wide">
+   <div class="card">
+    <h3>Trazas reales de memoria virtual (VMware) · segundos por 1000 ejecuciones</h3>
+    <div class="flex small" style="margin-bottom:6px"><span class="pill">AVL</span><span class="pill r">Rojo-Negro</span><span class="pill o">Splay</span></div>
+    <div id="pfaffBars"></div>
+   </div>
+   <div>
+    <div class="card acc"><h3>① AVL supera a Rojo-Negro hasta en un 20 %</h3><p class="small" style="margin:0">Rojo-Negro hizo entre un 12 % y un 32 % más comparaciones y tuvo caminos máximos entre un 16 % y un 29 % más largos. Con datos aleatorios, en cambio, rotó menos (209 frente a 267).</p></div>
+    <div class="card warn" style="margin-top:12px"><h3>② Splay depende del patrón de acceso</h3><p class="small" style="margin:0">Fue el más rápido con alta localidad temporal (3.62 s frente a 6.31 s), pero el peor con accesos aleatorios (1.94 s y 2678 rotaciones).</p></div>
+    <div class="card ok" style="margin-top:12px"><h3>③ La representación del nodo pesa tanto como el balanceo</h3><p class="small" style="margin:0">Con nodos simples, cada mutación invalida la pila del iterador; con <b>puntero al padre</b> se obtiene el mejor compromiso (10.59 s → 7.32 s en Rojo-Negro).</p></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- 23. PRODUCCIÓN -->
+<section class="slide" data-title="Árboles en sistemas de producción">
+ <div class="wrap">
+  <div class="kicker">6 · Sistemas reales</div>
+  <h2>¿Qué árbol usa cada sistema?</h2>
+  <div class="grid3">
+   <div class="card"><span class="pill r">Rojo-Negro intrusivo</span><h3 style="margin-top:8px">🐧 Linux kernel</h3><p class="small" style="margin:0"><code>lib/rbtree.c</code> hace ≤ 2 rotaciones al insertar y ≤ 3 al eliminar. <code>rb_root_cached</code> guarda el nodo mínimo para el planificador CFS (ordenado por vruntime), y <code>rb_augmented</code> mantiene <code>max_hi</code> en árboles de intervalos.</p></div>
+   <div class="card"><span class="pill r">Rojo-Negro (CLRS)</span><h3 style="margin-top:8px">☕ Java TreeMap</h3><p class="small" style="margin:0"><code>get</code>, <code>put</code> y <code>remove</code> en log(n), <code>buildFromSorted</code> en O(n) y navegación con <code>floorKey</code>, <code>ceilingKey</code>, <code>lowerKey</code> y <code>higherKey</code>.</p></div>
+   <div class="card"><span class="pill r">Rojo-Negro basado en nodos</span><h3 style="margin-top:8px">⚙️ C++ std::map</h3><p class="small" style="margin:0">La estabilidad de iteradores obliga a usar nodos. Ofrece <code>extract</code> y <code>merge</code>; <code>flat_map</code>, en cambio, sacrifica la inserción logarítmica (pasa a O(n)).</p></div>
+   <div class="card"><span class="pill">Árbol B-link</span><h3 style="margin-top:8px">🐘 PostgreSQL</h3><p class="small" style="margin:0">Lehman-Yao (1981): <i>high key</i> y <i>right-link</i> en cada página para detectar divisiones concurrentes sin bloqueos globales. Deduplica en <i>posting lists</i>.</p></div>
+   <div class="card"><span class="pill">Árbol B · páginas de 16 KB</span><h3 style="margin-top:8px">🐬 MySQL InnoDB</h3><p class="small" style="margin:0">El índice agrupado guarda los registros completos en las hojas. Los índices secundarios guardan la PK. Usa <code>MERGE_THRESHOLD</code> = 50 %.</p></div>
+   <div class="card"><span class="pill">Árbol B tabla/índice</span><h3 style="margin-top:8px">🪶 SQLite</h3><p class="small" style="margin:0">Las páginas <i>table b-tree</i> (0x05/0x0d) usan claves rowid de 64 bits y las <i>index b-tree</i> (0x02/0x0a) usan claves arbitrarias. Si el payload excede X = U − 35 bytes, se desborda a páginas encadenadas.</p></div>
+  </div>
+ </div>
+</section>
+
+<!-- 24. CRITERIOS -->
+<section class="slide" data-title="Criterios de selección y cierre">
+ <div class="wrap">
+  <div class="kicker">Conclusiones</div>
+  <h2>¿Qué estructura elegir?</h2>
+  <div class="grid2">
+   <div class="card acc"><h3>🔍 Muchas búsquedas en memoria</h3><p class="small" style="margin:0"><b>AVL</b>, o <b>WAVL</b> si además se quieren ≤ 2 rotaciones al eliminar y rebalanceo top-down: caminos más cortos y menos comparaciones.</p></div>
+   <div class="card acc"><h3>⚡ Muchas actualizaciones o tiempo real</h3><p class="small" style="margin:0"><b>Rojo-Negro</b>, con puntero al padre o intrusivo: ≤ 3 rotaciones al borrar y coste estructural O(1) amortizado.</p></div>
+   <div class="card warn"><h3>🎯 Localidad temporal extrema</h3><p class="small" style="margin:0"><b>Splay</b>, sin metadatos de balance, siempre que se toleren picos de profundidad y los accesos no sean uniformemente aleatorios.</p></div>
+   <div class="card ok"><h3>💾 Disco, SSD y bases de datos</h3><p class="small" style="margin:0"><b>B+ y B-link</b>: O(logₜ n) bloques, escaneos por rango en hojas enlazadas y alta concurrencia.</p></div>
+  </div>
+  <div class="card" style="margin-top:14px"><h3>🧱 Construcción y recorridos</h3><p class="small" style="margin:0">Con datos ordenados, construye en <b>O(n)</b> en lugar de hacer n inserciones. Si mezclas iteración y modificaciones, usa <b>puntero al padre</b> o enhebrado, y reserva <b>Morris</b> para escenarios secuenciales con memoria O(1).</p></div>
+  <h1 style="text-align:center;margin-top:30px;font-size:clamp(28px,3.4vw,44px)"><span class="grad">Altura controlada = rendimiento garantizado</span></h1>
+ </div>
+</section>
+
+<!-- 25. REFERENCIAS -->
+<section class="slide" data-title="Referencias">
+ <div class="wrap">
+  <div class="kicker">Fuentes</div>
+  <h2>Referencias principales</h2>
+  <div class="grid2">
+   <ul class="refs">
+    <li>NIST DADS: <a href="https://xlinux.nist.gov/dads/HTML/avltree.html" target="_blank">AVL tree</a>, <a href="https://xlinux.nist.gov/dads/HTML/redblack.html" target="_blank">red-black tree</a>, <a href="https://xlinux.nist.gov/dads/HTML/btree.html" target="_blank">B-tree</a>, <a href="https://xlinux.nist.gov/dads/HTML/treeTraversal.html" target="_blank">tree traversal</a></li>
+    <li>MIT 6.006: <a href="https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-spring-2020/" target="_blank">Binary Trees y AVL (lec. 6–7)</a></li>
+    <li>MIT 6.042J: <a href="https://courses.csail.mit.edu/6.042/spring18/mcs.pdf" target="_blank">Mathematics for Computer Science</a></li>
+    <li>Sedgewick y Wayne: <a href="https://algs4.cs.princeton.edu/32bst/" target="_blank">Algorithms 4th ed., 3.2 BST</a> y <a href="https://algs4.cs.princeton.edu/33balanced/" target="_blank">3.3 Balanced</a></li>
+    <li>Stanford CS161: <a href="https://web.stanford.edu/class/archive/cs/cs161/cs161.1168/lecture8.pdf" target="_blank">Binary search trees</a></li>
+    <li>Clemson CPSC 8380: <a href="https://people.computing.clemson.edu/~srimani/8380_F22/Course_Materials_Web/8_F22_8380_B-Trees.pdf" target="_blank">B-Trees (CLRS)</a></li>
+    <li>UF COP3530 (Sahni): <a href="https://www.cise.ufl.edu/~sahni/cop3530/slides/lec214.pdf" target="_blank">Binary Tree Traversal Methods</a></li>
+   </ul>
+   <ul class="refs">
+    <li>Haeupler, Sen y Tarjan (2015): <a href="https://sidsen.azurewebsites.net/papers/rb-trees-talg.pdf" target="_blank">Rank-Balanced Trees</a>, ACM TALG</li>
+    <li>Pfaff (2004): <a href="https://benpfaff.org/papers/libavl.pdf" target="_blank">Performance Analysis of BSTs in System Software</a></li>
+    <li>Martínez y Roura (1998): <a href="https://www.cs.upc.edu/~conrado/research/papers/jacm-mr98.pdf" target="_blank">Randomized Binary Search Trees</a>, JACM</li>
+    <li>Linux: <a href="https://docs.kernel.org/core-api/rbtree.html" target="_blank">Red-black Trees (rbtree) in Linux</a></li>
+    <li>PostgreSQL: <a href="https://github.com/postgres/postgres/blob/master/src/backend/access/nbtree/README" target="_blank">nbtree/README</a></li>
+    <li>MySQL: <a href="https://dev.mysql.com/doc/refman/9.2/en/innodb-physical-structure.html" target="_blank">Physical Structure of an InnoDB Index</a></li>
+    <li>SQLite: <a href="https://www2.sqlite.org/draft/matrix/fileformat.html" target="_blank">Database File Format</a></li>
+    <li>ISO C++: <a href="https://eel.is/c++draft/map" target="_blank">[map]</a>, [associative.reqmts]</li>
+   </ul>
+  </div>
+  <h2 style="text-align:center;margin-top:30px">¿Preguntas? 🌳</h2>
+ </div>
+</section>
+
+<nav class="bar">
+ <div class="prog" id="prog"></div>
+ <button id="bPrev">◀ Anterior</button>
+ <span class="cnt" id="cnt">1 / 1</span>
+ <button id="bNext" class="pri">Siguiente ▶</button>
+ <select id="jump"></select>
+ <span class="ttl" id="ttl"></span>
+ <button id="bFs" title="Pantalla completa (F)">⛶</button>
+</nav>
+
+<!-- =================================================================== -->
+<!-- CÓDIGOS DE EJEMPLO (se cargan en los editores) -->
+<script type="text/plain" id="c-crear">
+// Nodo de un árbol binario (representación enlazada)
+class Nodo {
+  constructor(clave) {
+    this.clave = clave;
+    this.izq = null;
+    this.der = null;
+  }
+}
+
+// 1) Creación vacía: O(1)
+let raiz = null;
+console.log("Árbol vacío:", raiz);
+
+// 2) Construcción masiva desde datos ORDENADOS: O(n)
+//    Se elige el punto medio como raíz, recursivamente.
+function construirDesdeOrdenado(a, lo = 0, hi = a.length - 1) {
+  if (lo > hi) return null;
+  const mid = (lo + hi) >> 1;
+  const n = new Nodo(a[mid]);
+  n.izq = construirDesdeOrdenado(a, lo, mid - 1);
+  n.der = construirDesdeOrdenado(a, mid + 1, hi);
+  return n;
+}
+
+const datos = [];
+for (let k = 1; k <= 15; k++) datos.push(k * 10);
+
+raiz = construirDesdeOrdenado(datos);
+dibujar(raiz, "Construido en O(n) desde datos ordenados");
+
+function altura(n) {
+  return n === null ? -1 : 1 + Math.max(altura(n.izq), altura(n.der));
+}
+console.log("n =", datos.length, "→ altura =", altura(raiz), "(óptima)");
+</script>
+
+<script type="text/plain" id="c-insertar">
+class Nodo {
+  constructor(clave) { this.clave = clave; this.izq = null; this.der = null; }
+}
+
+// TREE-INSERT recursivo (estilo Princeton put / OpenDSA inserthelp)
+function insertar(raiz, clave) {
+  if (raiz === null) return new Nodo(clave);    // llegamos a NIL: nueva hoja
+  if (clave < raiz.clave)      raiz.izq = insertar(raiz.izq, clave);
+  else if (clave > raiz.clave) raiz.der = insertar(raiz.der, clave);
+  // clave igual: política de claves únicas → se ignora
+  return raiz;
+}
+
+function altura(n) {
+  return n === null ? -1 : 1 + Math.max(altura(n.izq), altura(n.der));
+}
+
+// Caso típico: orden "aleatorio"
+let arbol = null;
+for (const k of [50, 30, 70, 20, 40, 60, 80, 35, 45]) arbol = insertar(arbol, k);
+dibujar(arbol, "Inserción de [50,30,70,20,40,60,80,35,45]");
+console.log("altura =", altura(arbol));
+
+// Peor caso: claves ORDENADAS → el BST degenera en lista
+let lista = null;
+for (const k of [10, 20, 30, 40, 50, 60, 70]) lista = insertar(lista, k);
+dibujar(lista, "Entrada ordenada → altura n − 1");
+console.log("altura degenerada =", altura(lista));
+
+// ✏️ Prueba: cambia el orden de las claves y vuelve a ejecutar
+</script>
+
+<script type="text/plain" id="c-btree">
+// Árbol B de grado mínimo t (CLRS B-TREE-INSERT, una pasada descendente)
+const t = 2;   // cada nodo: entre t-1 y 2t-1 claves (árbol 2-3-4)
+
+class NodoB {
+  constructor(hoja) { this.claves = []; this.hijos = []; this.hoja = hoja; }
+}
+
+// Divide el hijo lleno x.hijos[i] y sube la mediana a x
+function dividirHijo(x, i) {
+  const y = x.hijos[i];
+  const z = new NodoB(y.hoja);
+  z.claves = y.claves.splice(t);           // últimas t-1 claves
+  const mediana = y.claves.pop();          // clave central
+  if (!y.hoja) z.hijos = y.hijos.splice(t);
+  x.claves.splice(i, 0, mediana);
+  x.hijos.splice(i + 1, 0, z);
+}
+
+function insertarNoLleno(x, k) {
+  let i = x.claves.length;
+  while (i > 0 && k < x.claves[i - 1]) i--;
+  if (x.hoja) { x.claves.splice(i, 0, k); return; }
+  if (x.hijos[i].claves.length === 2 * t - 1) {   // división preventiva
+    dividirHijo(x, i);
+    if (k > x.claves[i]) i++;
+  }
+  insertarNoLleno(x.hijos[i], k);
+}
+
+function insertarB(raiz, k) {
+  if (raiz.claves.length === 2 * t - 1) {   // raíz llena: crece hacia ARRIBA
+    const s = new NodoB(false);
+    s.hijos.push(raiz);
+    dividirHijo(s, 0);
+    insertarNoLleno(s, k);
+    console.log("↑ la raíz se dividió al insertar", k);
+    return s;
+  }
+  insertarNoLleno(raiz, k);
+  return raiz;
+}
+
+let raiz = new NodoB(true);
+const claves = [10, 20, 5, 6, 12, 30, 7, 17, 3, 25, 40, 50];
+claves.forEach((k, idx) => {
+  raiz = insertarB(raiz, k);
+  if (idx === 2 || idx === 6) dibujarB(raiz, "Tras insertar " + claves.slice(0, idx + 1).join(", "));
+});
+dibujarB(raiz, "Árbol B final (t = 2): todas las hojas al mismo nivel");
+</script>
+
+<script type="text/plain" id="c-eliminar">
+class Nodo {
+  constructor(clave) { this.clave = clave; this.izq = null; this.der = null; }
+}
+function insertar(r, c) {
+  if (!r) return new Nodo(c);
+  if (c < r.clave) r.izq = insertar(r.izq, c);
+  else if (c > r.clave) r.der = insertar(r.der, c);
+  return r;
+}
+function minimo(n) { while (n.izq) n = n.izq; return n; }
+
+// Eliminación de Hibbard (sustitución por el sucesor inorden)
+function eliminar(raiz, clave) {
+  if (raiz === null) return null;                  // no está
+  if (clave < raiz.clave)      raiz.izq = eliminar(raiz.izq, clave);
+  else if (clave > raiz.clave) raiz.der = eliminar(raiz.der, clave);
+  else {
+    if (raiz.izq === null) return raiz.der;        // Caso 1
+    if (raiz.der === null) return raiz.izq;        // Caso 2
+    const s = minimo(raiz.der);                    // Caso 3: sucesor
+    raiz.der = eliminar(raiz.der, s.clave);        // desenganchar sucesor
+    s.izq = raiz.izq;                              // reenlazar punteros
+    s.der = raiz.der;
+    return s;
+  }
+  return raiz;
+}
+
+let r = null;
+for (const k of [50, 30, 70, 20, 40, 60, 80, 35, 45, 65]) r = insertar(r, k);
+dibujar(r, "Árbol inicial");
+
+r = eliminar(r, 20);  dibujar(r, "eliminar(20) → Caso 1: hoja");
+r = eliminar(r, 60);  dibujar(r, "eliminar(60) → Caso 1: solo hijo derecho (65 sube)");
+r = eliminar(r, 50);  dibujar(r, "eliminar(50) → Caso 3: el sucesor 65 ocupa la raíz");
+
+// ✏️ Prueba a eliminar otras claves
+</script>
+
+<script type="text/plain" id="c-recorridos">
+class Nodo { constructor(c) { this.clave = c; this.izq = null; this.der = null; } }
+function insertar(r, c) {
+  if (!r) return new Nodo(c);
+  if (c < r.clave) r.izq = insertar(r.izq, c); else r.der = insertar(r.der, c);
+  return r;
+}
+let raiz = null;
+for (const k of [50, 30, 70, 20, 40, 60, 80, 35, 45]) raiz = insertar(raiz, k);
+dibujar(raiz, "Árbol de ejemplo");
+
+// --- DFS recursivos: Θ(n) tiempo, Θ(h) pila ---
+function preorden(n, out = [])  { if (n) { out.push(n.clave); preorden(n.izq, out); preorden(n.der, out); } return out; }
+function inorden(n, out = [])   { if (n) { inorden(n.izq, out); out.push(n.clave); inorden(n.der, out); } return out; }
+function postorden(n, out = []) { if (n) { postorden(n.izq, out); postorden(n.der, out); out.push(n.clave); } return out; }
+
+// --- BFS por niveles con cola FIFO ---
+function porNiveles(r) {
+  const out = [], cola = r ? [r] : [];
+  while (cola.length) {
+    const n = cola.shift();
+    out.push(n.clave);
+    if (n.izq) cola.push(n.izq);
+    if (n.der) cola.push(n.der);
+  }
+  return out;
+}
+
+// --- Inorden iterativo con pila explícita ---
+function inordenIterativo(r) {
+  const out = [], pila = [];
+  let x = r;
+  while (x || pila.length) {
+    while (x) { pila.push(x); x = x.izq; }   // bajar por la izquierda
+    x = pila.pop();
+    out.push(x.clave);
+    x = x.der;
+  }
+  return out;
+}
+
+// --- Morris (1979): inorden en espacio O(1) usando hilos temporales ---
+function morris(r) {
+  const out = [];
+  let cur = r;
+  while (cur) {
+    if (!cur.izq) { out.push(cur.clave); cur = cur.der; }
+    else {
+      let pred = cur.izq;
+      while (pred.der && pred.der !== cur) pred = pred.der;
+      if (!pred.der) { pred.der = cur; cur = cur.izq; }        // instalar hilo
+      else { pred.der = null; out.push(cur.clave); cur = cur.der; } // quitar hilo
+    }
+  }
+  return out;
+}
+
+console.log("Preorden :", preorden(raiz).join(" "));
+console.log("Inorden  :", inorden(raiz).join(" "));
+console.log("Postorden:", postorden(raiz).join(" "));
+console.log("Niveles  :", porNiveles(raiz).join(" "));
+console.log("Inorden iterativo:", inordenIterativo(raiz).join(" "));
+console.log("Morris O(1)      :", morris(raiz).join(" "));
+</script>
+
+<script type="text/plain" id="c-reconstruir">
+class Nodo { constructor(c) { this.clave = c; this.izq = null; this.der = null; } }
+
+// Reconstrucción única a partir de PREORDEN + INORDEN
+// El inorden separa las claves del subárbol izquierdo y derecho de cada raíz.
+function reconstruir(pre, ino) {
+  const pos = new Map(ino.map((k, j) => [k, j]));
+  let i = 0;                              // siguiente raíz en el preorden
+  function rec(lo, hi) {
+    if (lo > hi) return null;
+    const n = new Nodo(pre[i++]);
+    const m = pos.get(n.clave);
+    n.izq = rec(lo, m - 1);
+    n.der = rec(m + 1, hi);
+    return n;
+  }
+  return rec(0, ino.length - 1);
+}
+
+const pre = ["A", "B", "D", "E", "C", "F", "G"];
+const ino = ["D", "B", "E", "A", "F", "C", "G"];
+const arbol = reconstruir(pre, ino);
+dibujar(arbol, "Reconstruido desde preorden + inorden");
+
+// BST: ¡basta con el preorden! El inorden es la lista ordenada.
+const preBST = [50, 30, 20, 40, 70, 60, 80];
+const bst = reconstruir(preBST, [...preBST].sort((a, b) => a - b));
+dibujar(bst, "BST reconstruido solo con el preorden");
+</script>
+
+<script type="text/plain" id="c-avl">
+class NodoAVL {
+  constructor(c) { this.clave = c; this.izq = null; this.der = null; this.altura = 0; }
+}
+const h = n => (n ? n.altura : -1);
+const actualizar = n => { n.altura = 1 + Math.max(h(n.izq), h(n.der)); };
+const sesgo = n => h(n.der) - h(n.izq);
+let rotaciones = 0;
+
+function rotarIzq(x) { const y = x.der; x.der = y.izq; y.izq = x; actualizar(x); actualizar(y); rotaciones++; return y; }
+function rotarDer(y) { const x = y.izq; y.izq = x.der; x.der = y; actualizar(y); actualizar(x); rotaciones++; return x; }
+
+function balancear(n) {
+  actualizar(n);
+  if (sesgo(n) === 2) {                           // pesado a la derecha
+    if (sesgo(n.der) < 0) n.der = rotarDer(n.der); // doble (der-izq)
+    return rotarIzq(n);
+  }
+  if (sesgo(n) === -2) {                          // pesado a la izquierda
+    if (sesgo(n.izq) > 0) n.izq = rotarIzq(n.izq); // doble (izq-der)
+    return rotarDer(n);
+  }
+  return n;
+}
+
+function insertarAVL(n, c) {
+  if (!n) return new NodoAVL(c);
+  if (c < n.clave) n.izq = insertarAVL(n.izq, c);
+  else if (c > n.clave) n.der = insertarAVL(n.der, c);
+  else return n;
+  return balancear(n);                            // rebalanceo ascendente
+}
+
+// El peor caso del BST: ¡claves ordenadas!
+let raiz = null;
+for (let k = 1; k <= 15; k++) raiz = insertarAVL(raiz, k);
+
+dibujar(raiz, "AVL tras insertar 1…15 en orden (h = altura de cada nodo)");
+console.log("altura AVL =", h(raiz), " | un BST simple tendría altura 14");
+console.log("rotaciones realizadas =", rotaciones);
+</script>
+
+<script type="text/plain" id="c-rn">
+// Rojo-Negro inclinado a la izquierda (LLRB, Sedgewick)
+// Biyección 1 a 1 con los árboles 2-3
+class NodoRN {
+  constructor(c) { this.clave = c; this.izq = null; this.der = null; this.color = "R"; }
+}
+const esRojo = n => n !== null && n.color === "R";
+
+function rotarIzq(h) {
+  const x = h.der; h.der = x.izq; x.izq = h;
+  x.color = h.color; h.color = "R"; return x;
+}
+function rotarDer(h) {
+  const x = h.izq; h.izq = x.der; x.der = h;
+  x.color = h.color; h.color = "R"; return x;
+}
+function voltearColores(h) { h.color = "R"; h.izq.color = "N"; h.der.color = "N"; }
+
+function insertar(h, c) {
+  if (h === null) return new NodoRN(c);          // se inserta ROJO
+  if (c < h.clave) h.izq = insertar(h.izq, c);
+  else if (c > h.clave) h.der = insertar(h.der, c);
+
+  if (esRojo(h.der) && !esRojo(h.izq))     h = rotarIzq(h);  // enlace rojo a la derecha
+  if (esRojo(h.izq) && esRojo(h.izq.izq))  h = rotarDer(h);  // dos rojos seguidos
+  if (esRojo(h.izq) && esRojo(h.der))      voltearColores(h); // nodo 4 temporal
+  return h;
+}
+
+function alturaNegra(n) { let b = 0; while (n) { if (!esRojo(n)) b++; n = n.izq; } return b; }
+function altura(n) { return n ? 1 + Math.max(altura(n.izq), altura(n.der)) : -1; }
+
+let raiz = null;
+for (let k = 1; k <= 15; k++) {
+  raiz = insertar(raiz, k);
+  raiz.color = "N";                                // la raíz siempre es negra
+}
+dibujar(raiz, "LLRB tras insertar 1…15 en orden");
+console.log("altura =", altura(raiz), "≤ 2·log2(n+1) =", (2 * Math.log2(16)).toFixed(2));
+console.log("altura negra =", alturaNegra(raiz));
+</script>
+
+<script type="text/plain" id="c-alturas">
+// Cotas de altura (convención de aristas) para distintos n
+const fmt = x => x.toFixed(2).padStart(7);
+
+for (const n of [1e3, 1e6, 1e9]) {
+  const perfecto = Math.floor(Math.log2(n));
+  const avl      = Math.floor(1.44042 * Math.log2(n + 2) - 1.32772);
+  const rn       = Math.floor(2 * Math.log2(n + 1));
+  const bstMedia = 2 * Math.log(n);                       // profundidad media
+  const bstAlt   = 4.311 * Math.log(n) - 1.953 * Math.log(Math.log(n));
+  const bT = t   => Math.floor(Math.log((n + 1) / 2) / Math.log(t));
+
+  console.log(`n = ${n.toExponential(0)}`);
+  console.log(`  perfecto ${perfecto} | AVL ≤ ${avl} | RN ≤ ${rn}`);
+  console.log(`  BST aleatorio: prof. media ${fmt(bstMedia)} · altura esperada ${fmt(bstAlt)}`);
+  console.log(`  Árbol B: t=64 → ${bT(64)} niveles · t=256 → ${bT(256)} niveles`);
+}
+const n = 1e9;
+const red = 1 - Math.floor(1.44042 * Math.log2(n + 2) - 1.32772) / Math.floor(2 * Math.log2(n + 1));
+console.log(`\nAVL reduce la altura máxima frente a RN en ${(red * 100).toFixed(1)} %`);
+</script>
+
+<!-- =================================================================== -->
+<script>
+/* ================= utilidades de árbol ================= */
+const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+
+function renderTree(root, o = {}) {
+  if (!root) return '<div class="vacio">∅ árbol vacío</div>';
+  const L = o.left || 'izq', R = o.right || 'der', K = o.key || 'clave';
+  const pos = new Map(); let i = 0, maxD = 0; const seen = new Set();
+  (function walk(n, d) {
+    if (!n || seen.has(n) || seen.size > 800) return;
+    seen.add(n);
+    walk(n[L], d + 1);
+    pos.set(n, { x: i++, d }); if (d > maxD) maxD = d;
+    walk(n[R], d + 1);
+  })(root, 0);
+  const dx = o.dx || 46, dy = o.dy || 64, r = o.r || 17, pad = o.pad || 26;
+  const showBadge = o.badge !== false;
+  const W = Math.max(1, i - 1) * dx + pad * 2, H = maxD * dy + pad * 2 + (showBadge ? 12 : 0);
+  const X = p => pad + p.x * dx, Y = p => pad + p.d * dy;
+  let edges = '', nodes = '';
+  for (const [n, p] of pos) {
+    for (const side of ['L', 'R']) {
+      const c = n[side === 'L' ? L : R];
+      if (c && pos.has(c)) {
+        const q = pos.get(c);
+        const cls = o.edgeClass ? o.edgeClass(n, c, side) : '';
+        edges += `<line class="edge ${cls}" x1="${X(p)}" y1="${Y(p)}" x2="${X(q)}" y2="${Y(q)}"/>`;
+      }
+    }
+    const k = n[K];
+    let col = '';
+    if (n.color === 'R' || n.color === 'rojo') col = 'R';
+    else if (n.color === 'N' || n.color === 'negro') col = 'N';
+    const hl = o.hl ? (o.hl.get ? o.hl.get(k) : o.hl[k]) || '' : '';
+    let badge = '';
+    if (showBadge) {
+      let b = null, bad = false;
+      if (typeof o.badge === 'function') { const res = o.badge(n); if (res) { b = res.t ?? res; bad = !!res.bad; } }
+      else if (typeof n.altura === 'number') b = 'h' + n.altura;
+      if (b !== null && b !== undefined) badge = `<text class="bd ${bad ? 'badb' : ''}" x="${X(p)}" y="${Y(p) + r + 9}">${esc(b)}</text>`;
+    }
+    nodes += `<g class="tn ${col} ${hl}" data-k="${esc(k)}"><circle cx="${X(p)}" cy="${Y(p)}" r="${r}"/><text x="${X(p)}" y="${Y(p)}">${esc(k)}</text>${badge}</g>`;
+  }
+  const maxW = o.maxW || W * (o.scale || 1.15);
+  return `<svg class="tree-svg" viewBox="0 0 ${W} ${H}" style="max-width:${maxW}px">${edges}${nodes}</svg>`;
+}
+
+function renderBTree(root) {
+  if (!root || (!root.claves.length && !(root.hijos || []).length)) return '<div class="vacio">∅ árbol B vacío</div>';
+  const cw = 30, gap = 18, dy = 74, pad = 14, bh = 30;
+  const pos = new Map(); let cursor = pad, maxD = 0;
+  const w = n => Math.max(1, n.claves.length) * cw;
+  (function lay(n, d) {
+    maxD = Math.max(maxD, d);
+    if (n.hoja || !n.hijos.length) { pos.set(n, { x: cursor + w(n) / 2, d }); cursor += w(n) + gap; }
+    else {
+      n.hijos.forEach(c => lay(c, d + 1));
+      const xs = n.hijos.map(c => pos.get(c).x);
+      pos.set(n, { x: (xs[0] + xs[xs.length - 1]) / 2, d });
+    }
+  })(root, 0);
+  const W = cursor - gap + pad, H = maxD * dy + bh + pad * 2;
+  let s = '';
+  for (const [n, p] of pos) {
+    const left = p.x - w(n) / 2, top = pad + p.d * dy;
+    (n.hijos || []).forEach((c, j) => {
+      const q = pos.get(c); if (!q) return;
+      s += `<line class="edge" x1="${left + j * cw}" y1="${top + bh}" x2="${q.x}" y2="${pad + q.d * dy}"/>`;
+    });
+  }
+  for (const [n, p] of pos) {
+    const left = p.x - w(n) / 2, top = pad + p.d * dy;
+    s += `<g class="bt"><rect x="${left}" y="${top}" width="${w(n)}" height="${bh}"/>`;
+    n.claves.forEach((k, j) => {
+      if (j) s += `<line class="div" x1="${left + j * cw}" y1="${top}" x2="${left + j * cw}" y2="${top + bh}"/>`;
+      s += `<text x="${left + j * cw + cw / 2}" y="${top + bh / 2}">${esc(k)}</text>`;
+    });
+    s += `</g>`;
+  }
+  return `<svg class="tree-svg" viewBox="0 0 ${W} ${H}" style="max-width:${W * 1.2}px">${s}</svg>`;
+}
+
+// árbol desde arreglo por niveles (índices 2i+1, 2i+2)
+function fromLevel(a) {
+  const ns = a.map(v => v === null ? null : { clave: v, izq: null, der: null });
+  ns.forEach((n, i) => { if (n) { n.izq = ns[2 * i + 1] || null; n.der = ns[2 * i + 2] || null; } });
+  return ns[0];
+}
+function bstFrom(keys) {
+  let r = null;
+  const ins = (n, c) => { if (!n) return { clave: c, izq: null, der: null }; if (c < n.clave) n.izq = ins(n.izq, c); else if (c > n.clave) n.der = ins(n.der, c); return n; };
+  keys.forEach(k => r = ins(r, k)); return r;
+}
+
+/* ================= resaltado de sintaxis + editores ================= */
+function highlight(code) {
+  const re = /(\/\/[^\n]*|\/\*[\s\S]*?\*\/)|("(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|`(?:[^`\\]|\\.)*`)|\b(const|let|var|function|return|if|else|for|while|of|in|new|class|constructor|this|null|true|false|break|continue|do|typeof|undefined)\b|\b(\d+(?:\.\d+)?(?:e\d+)?)\b|\b([A-Za-z_áéíóúñ][\wáéíóúñ]*)(?=\s*\()/g;
+  let out = '', last = 0;
+  code.replace(re, (m, c, s, k, n, f, off) => {
+    out += esc(code.slice(last, off));
+    const cls = c ? 'hc' : s ? 'hs' : k ? 'hk' : n ? 'hn' : 'hf';
+    out += `<span class="${cls}">${esc(m)}</span>`;
+    last = off + m.length; return m;
+  });
+  return out + esc(code.slice(last)) + '\n';
+}
+
+function buildRunner(el) {
+  const src = document.getElementById(el.dataset.code).textContent.replace(/^\n/, '').replace(/\s+$/, '') + '\n';
+  el.innerHTML = `
+   <div class="rhead"><div class="dots"><i></i><i></i><i></i></div><div class="rtitle">${esc(el.dataset.title || 'ejemplo.js')} · JavaScript</div>
+   <button class="rst" title="Restaurar código">↺</button><button class="pri run">▶ Ejecutar</button></div>
+   <div class="editor"><pre aria-hidden="true"></pre><textarea spellcheck="false" autocapitalize="off" autocomplete="off"></textarea></div>
+   <div class="out"><div class="ph">// Pulsa ▶ Ejecutar (Ctrl + Enter) para ver la salida y los dibujos</div></div>`;
+  const ta = el.querySelector('textarea'), pre = el.querySelector('pre');
+  const sync = () => { pre.innerHTML = highlight(ta.value); pre.scrollTop = ta.scrollTop; pre.scrollLeft = ta.scrollLeft; };
+  ta.value = src; sync();
+  ta.addEventListener('input', sync);
+  ta.addEventListener('scroll', () => { pre.scrollTop = ta.scrollTop; pre.scrollLeft = ta.scrollLeft; });
+  ta.addEventListener('keydown', e => {
+    if (e.key === 'Tab') { e.preventDefault(); const s = ta.selectionStart; ta.setRangeText('  ', s, ta.selectionEnd, 'end'); sync(); }
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); run(); }
+  });
+  el.querySelector('.rst').onclick = () => { ta.value = src; sync(); };
+  const out = el.querySelector('.out');
+  function run() {
+    out.innerHTML = '';
+    const add = (html, cls) => { const d = document.createElement('div'); d.className = cls; d.innerHTML = html; out.appendChild(d); };
+    const fmt = v => typeof v === 'string' ? v : (() => { try { return JSON.stringify(v); } catch (e) { return String(v); } })();
+    const consola = { log: (...a) => add(esc(a.map(fmt).join(' ')), 'log'), error: (...a) => add(esc(a.map(fmt).join(' ')), 'err') };
+    consola.info = consola.warn = consola.log;
+    const dibujar = (r, t, o) => add((t ? `<div class="dt">${esc(t)}</div>` : '') + renderTree(r, o), 'draw');
+    const dibujarB = (r, t) => add((t ? `<div class="dt">${esc(t)}</div>` : '') + renderBTree(r), 'draw');
+    const t0 = performance.now();
+    try {
+      new Function('console', 'dibujar', 'dibujarB', ta.value)(consola, dibujar, dibujarB);
+      add(`✓ ejecutado en ${(performance.now() - t0).toFixed(1)} ms`, 'okm');
+    } catch (e) { add('✗ ' + esc(e.name + ': ' + e.message), 'err'); }
+  }
+  el.querySelector('.run').onclick = run;
+}
+document.querySelectorAll('.runner').forEach(buildRunner);
+
+/* ================= navegación ================= */
+const slides = [...document.querySelectorAll('.slide')];
+let cur = 0;
+const jump = document.getElementById('jump');
+slides.forEach((s, i) => { const o = document.createElement('option'); o.value = i; o.textContent = `${i + 1}. ${s.dataset.title}`; jump.appendChild(o); });
+function go(i) {
+  cur = Math.max(0, Math.min(slides.length - 1, i));
+  slides.forEach((s, j) => s.classList.toggle('on', j === cur));
+  document.getElementById('cnt').textContent = `${cur + 1} / ${slides.length}`;
+  document.getElementById('ttl').textContent = slides[cur].dataset.title;
+  document.getElementById('prog').style.width = ((cur + 1) / slides.length * 100) + '%';
+  jump.value = cur;
+  history.replaceState(null, '', '#' + (cur + 1));
+}
+document.getElementById('bPrev').onclick = () => go(cur - 1);
+document.getElementById('bNext').onclick = () => go(cur + 1);
+jump.onchange = () => go(+jump.value);
+const fs = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+document.getElementById('bFs').onclick = fs;
+document.addEventListener('keydown', e => {
+  if (/TEXTAREA|INPUT|SELECT/.test(e.target.tagName)) return;
+  if (['ArrowRight', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); go(cur + 1); }
+  else if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); go(cur - 1); }
+  else if (e.key === 'Home') go(0); else if (e.key === 'End') go(slides.length - 1);
+  else if (e.key === 'f' || e.key === 'F') fs();
+});
+go((parseInt(location.hash.slice(1)) || 1) - 1);
+
+/* ================= ilustraciones estáticas ================= */
+document.getElementById('coverTree').innerHTML = renderTree(bstFrom([50, 30, 70, 20, 40, 60, 80, 35, 45, 65, 85]), { dx: 52, r: 19, maxW: 560, hl: { 50: 'active', 30: 'visit', 70: 'visit', 45: 'new', 85: 'new' } });
+document.getElementById('tFull').innerHTML = renderTree(fromLevel([1, 2, 3, null, null, 4, 5]), { dx: 36, dy: 52, r: 14 });
+document.getElementById('tComp').innerHTML = renderTree(fromLevel([1, 2, 3, 4, 5, 6]), { dx: 36, dy: 52, r: 14 });
+document.getElementById('tPerf').innerHTML = renderTree(fromLevel([1, 2, 3, 4, 5, 6, 7]), { dx: 36, dy: 52, r: 14 });
+document.getElementById('tBst').innerHTML = renderTree(bstFrom([40, 20, 60, 10, 30, 50, 70]), { dx: 36, dy: 52, r: 14 });
+(function () {
+  const N = c => ({ clave: c, izq: null, der: null });
+  const R = N('R'), A = N('A'), B = N('B'), C = N('C'), D = N('D'), E = N('E');
+  R.izq = A; A.der = B; B.der = C; A.izq = D; D.der = E;
+  document.getElementById('fcnsTree').innerHTML = renderTree(R, { dx: 40, dy: 46, r: 14, maxW: 260, edgeClass: (p, c, s) => s === 'L' ? 'kid' : 'sib' });
+})();
+document.getElementById('amb1').innerHTML = renderTree({ clave: 'a', izq: { clave: 'b', izq: null, der: null }, der: null }, { dx: 40, dy: 50, r: 15, maxW: 120 });
+document.getElementById('amb2').innerHTML = renderTree({ clave: 'a', izq: null, der: { clave: 'b', izq: null, der: null } }, { dx: 40, dy: 50, r: 15, maxW: 120 });
+
+// casos de eliminación
+(function () {
+  const o = { dx: 34, dy: 50, r: 14 };
+  const ba = (a, b) => `<div class="ba"><div>${a}</div><div class="arrow">→</div><div>${b}</div></div>`;
+  document.getElementById('del1').innerHTML = ba(
+    renderTree(bstFrom([50, 30, 70, 20, 40, 80]), { ...o, hl: { 70: 'del', 80: 'succ' } }),
+    renderTree(bstFrom([50, 30, 80, 20, 40]), { ...o, hl: { 80: 'new' } }));
+  document.getElementById('del2').innerHTML = ba(
+    renderTree(bstFrom([50, 30, 70, 20, 10, 25]), { ...o, hl: { 30: 'del' } }),
+    renderTree(bstFrom([50, 20, 70, 10, 25]), { ...o, hl: { 20: 'new' } }));
+  document.getElementById('del3').innerHTML = ba(
+    renderTree(bstFrom([50, 30, 70, 20, 40, 60, 80, 65]), { ...o, hl: { 50: 'del', 60: 'succ' } }),
+    renderTree(bstFrom([60, 30, 70, 20, 40, 65, 80]), { ...o, hl: { 60: 'new' } }));
+})();
+
+/* ================= heap en arreglo ================= */
+(function () {
+  const A = [90, 80, 70, 50, 60, 30, 20, 10, 40, 55];
+  const treeEl = document.getElementById('heapTree'), arrEl = document.getElementById('heapArr'), info = document.getElementById('heapInfo');
+  function draw(sel) {
+    const hl = {}, cls = {};
+    if (sel != null) {
+      hl[A[sel]] = 'active'; cls[sel] = 'active';
+      const p = sel ? Math.floor((sel - 1) / 2) : null, l = 2 * sel + 1, r = 2 * sel + 2;
+      if (p !== null) { hl[A[p]] = 'p1'; cls[p] = 'p1'; }
+      if (l < A.length) { hl[A[l]] = 'p2'; cls[l] = 'p2'; }
+      if (r < A.length) { hl[A[r]] = 'p2'; cls[r] = 'p2'; }
+      info.innerHTML = `r = ${sel} → padre: ${p === null ? '— (raíz)' : p} · hijos: ${l < A.length ? l : '—'}, ${r < A.length ? r : '—'}`;
+    } else info.textContent = 'Montículo máximo: ningún puntero estructural';
+    treeEl.innerHTML = renderTree(fromLevel(A), { dx: 30, dy: 46, r: 13, hl, maxW: 330 });
+    arrEl.innerHTML = A.map((v, i) => `<div class="${cls[i] || ''}" data-i="${i}">${v}<small>[${i}]</small></div>`).join('');
+    treeEl.querySelectorAll('.tn').forEach(g => g.style.cursor = 'pointer');
+  }
+  treeEl.addEventListener('click', e => { const g = e.target.closest('.tn'); if (g) draw(A.indexOf(+g.dataset.k)); });
+  arrEl.addEventListener('click', e => { const d = e.target.closest('[data-i]'); if (d) draw(+d.dataset.i); });
+  draw(1);
+})();
+
+/* ================= animación de recorridos ================= */
+(function () {
+  const root = bstFrom([50, 30, 70, 20, 40, 60, 80, 35, 45]);
+  const pre = [], ino = [], post = [], lvl = [];
+  (function w(n) { if (!n) return; pre.push(n.clave); w(n.izq); ino.push(n.clave); w(n.der); post.push(n.clave); })(root);
+  const q = [root]; while (q.length) { const n = q.shift(); lvl.push(n.clave); n.izq && q.push(n.izq); n.der && q.push(n.der); }
+  const orders = { pre, in: ino, post, lvl };
+  const info = {
+    pre: ['Preorden', 'Nodo → Izq → Der', 'Θ(n) · DFS', 'O(h) · pila LIFO', 'Clonar árboles, serializar y obtener la notación <b>prefija</b>. Emite la raíz primero.'],
+    in: ['Inorden', 'Izq → Nodo → Der', 'Θ(n) · DFS', 'O(h) · pila LIFO', 'En un BST recupera las claves en <b>orden ascendente</b>. Sirve para consultas por rango (<code>keys()</code>) y para la notación infija.'],
+    post: ['Postorden', 'Izq → Der → Nodo', 'Θ(n) · DFS', 'O(h) · pila LIFO', 'Los hijos se procesan antes que el padre: <b>liberar memoria</b>, calcular alturas y tamaños, y evaluar expresiones postfijas.'],
+    lvl: ['Por niveles', 'BFS · capa a capa', 'Θ(n) · BFS', 'Θ(w) · cola FIFO', 'Procesa por profundidad y coincide con el <b>almacenamiento en arreglo</b> de los montículos.']
+  };
+  let mode = 'pre', step = 0, timer = null;
+  const tEl = document.getElementById('travTree'), sEl = document.getElementById('travSeq');
+  function aux() {
+    const seq = orders[mode];
+    if (mode === 'lvl') {
+      const rest = seq.slice(step);
+      const depthOf = k => { let n = root, d = 0; while (n.clave !== k) { n = k < n.clave ? n.izq : n.der; d++; } return d; };
+      return step < seq.length ? `cola FIFO → [ ${rest.filter(k => depthOf(k) <= depthOf(seq[step]) + 1).join(', ')} ]` : 'cola vacía ✓';
+    }
+    return step === seq.length ? 'recorrido completo ✓' : `siguiente: ${seq[step]}`;
+  }
+  function draw() {
+    const seq = orders[mode], hl = {};
+    seq.slice(0, step).forEach((k, i) => hl[k] = i === step - 1 ? 'active' : 'visit');
+    tEl.innerHTML = renderTree(root, { dx: 56, dy: 70, r: 20, hl, maxW: 560, badge: n => { const i = seq.indexOf(n.clave); return i < step ? '#' + (i + 1) : null; } });
+    sEl.innerHTML = seq.map((k, i) => `<div class="${i < step ? (i === step - 1 ? 'a' : 'v') : ''}"><small>#${i + 1}</small>${k}</div>`).join('');
+    document.getElementById('tvStep').textContent = `Paso ${step} / ${seq.length}`;
+    document.getElementById('tvAux').textContent = aux();
+    const I = info[mode];
+    document.getElementById('travInfo').innerHTML = `<h3>${I[0]} <span class="pill">${I[1]}</span></h3>
+      <div class="grid2" style="gap:10px"><div><div class="mute small">TIEMPO</div><b class="mono" style="background:none;border:0;padding:0">${I[2]}</b></div><div><div class="mute small">ESPACIO AUXILIAR</div><b class="mono" style="background:none;border:0;padding:0">${I[3]}</b></div></div>
+      <p class="small" style="margin-bottom:0">${I[4]}</p>`;
+  }
+  const stop = () => { clearInterval(timer); timer = null; document.getElementById('tvPlay').textContent = '▶ Reproducir'; };
+  document.getElementById('travTabs').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    document.querySelectorAll('#travTabs button').forEach(x => x.classList.toggle('sel', x === b));
+    mode = b.dataset.m; step = 0; stop(); draw();
+  });
+  document.getElementById('tvNext').onclick = () => { stop(); step = Math.min(9, step + 1); draw(); };
+  document.getElementById('tvPrev').onclick = () => { stop(); step = Math.max(0, step - 1); draw(); };
+  document.getElementById('tvReset').onclick = () => { stop(); step = 0; draw(); };
+  document.getElementById('tvPlay').onclick = () => {
+    if (timer) return stop();
+    if (step >= 9) step = 0;
+    document.getElementById('tvPlay').textContent = '⏸ Pausa';
+    timer = setInterval(() => { step++; draw(); if (step >= 9) stop(); }, 850);
+  };
+  draw();
+})();
+
+/* ================= gráfica de alturas ================= */
+(function () {
+  const D = [
+    { n: '10³', v: [9, 13, 13.82, 19, 26.01], b: [1, 1] },
+    { n: '10⁶', v: [19, 27, 27.63, 39, 54.43], b: [3, 2] },
+    { n: '10⁹', v: [29, 41, 41.45, 59, 83.42], b: [4, 3] }];
+  const labels = ['Perfecto ⌊log₂ n⌋', 'AVL máximo', 'BST aleatorio (prof. media)', 'Rojo-Negro máximo', 'BST aleatorio (altura esp.)'];
+  const colors = ['#8b93b8', '#6ea8ff', '#5d6894', '#ff6b6b', '#ffb454'];
+  function draw(i) {
+    const d = D[i];
+    document.getElementById('hcN').textContent = 'n = ' + d.n;
+    document.getElementById('hcBars').innerHTML = d.v.map((v, j) => `<div class="row"><div class="lbl">${labels[j]}</div><div class="trk"><div class="fill" style="width:0;background:${colors[j]}" data-w="${v / 90 * 100}"></div></div><div class="val" style="color:${colors[j]}">${v}</div></div>`).join('');
+    document.getElementById('hcBars2').innerHTML = ['Árbol B (t = 64)', 'Árbol B (t = 256)'].map((l, j) => `<div class="row"><div class="lbl">${l}</div><div class="trk"><div class="fill" style="width:0;background:${j ? '#2f6bd8' : '#29c4c9'}" data-w="${d.b[j] / 5 * 100}"></div></div><div class="val">${d.b[j]}</div></div>`).join('');
+    requestAnimationFrame(() => requestAnimationFrame(() => document.querySelectorAll('#hcBars .fill,#hcBars2 .fill').forEach(f => f.style.width = f.dataset.w + '%')));
+    document.querySelectorAll('#hcBtns button').forEach(b => b.classList.toggle('sel', +b.dataset.n === i));
+  }
+  document.getElementById('hcBtns').addEventListener('click', e => { const b = e.target.closest('button'); if (b) draw(+b.dataset.n); });
+  draw(1);
+})();
+
+/* ================= Pfaff ================= */
+(function () {
+  const reps = [['Nodos simples', 8.72, 10.59, 3.77], ['Puntero padre', 6.31, 7.32, 3.62], ['Hilos dobles', 6.91, 8.51, 3.64], ['Hilo derecho', 6.88, 8.59, 3.51], ['Lista enlazada', 7.35, 8.60, 3.45]];
+  const c = ['#6ea8ff', '#ff6b6b', '#ffb454'];
+  document.getElementById('pfaffBars').innerHTML = reps.map(r => `<div style="margin:10px 0"><div class="small" style="font-weight:700;margin-bottom:3px">${r[0]}</div>` +
+    [1, 2, 3].map(j => `<div class="bars"><div class="row" style="grid-template-columns:1fr 60px;margin:3px 0"><div class="trk" style="height:14px"><div class="fill" style="width:${r[j] / 11 * 100}%;background:${c[j - 1]}"></div></div><div class="val" style="font-size:13px;color:${c[j - 1]}">${r[j].toFixed(2)} s</div></div></div>`).join('') + '</div>').join('') +
+    `<p class="note">Datos aleatorios (rotaciones): BST 0 · Rojo-Negro <b>209</b> · AVL <b>267</b> · Splay <b>2678</b></p>`;
+})();
+
+/* ================= rotación animada ================= */
+(function () {
+  const svg = document.getElementById('rotSvg');
+  const S1 = { X: [210, 55], Y: [310, 145], A: [120, 150], B: [250, 235], C: [370, 235] };
+  const S2 = { Y: [210, 55], X: [110, 145], C: [310, 150], A: [50, 235], B: [170, 235] };
+  let state = 1, anim = false;
+  const lerp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+  function frame(t) { // t: 0 = S1, 1 = S2
+    const P = {}; for (const k in S1) P[k] = lerp(S1[k], S2[k], t);
+    const bParent = lerp(S1.Y, S2.X, t), bp = t < .5 ? lerp(P.Y, P.Y, 0) : P.X;
+    const line = (a, b) => `<line class="edge" x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1] - 12}"/>`;
+    const tri = (k, col) => { const [x, y] = P[k]; return `<path d="M${x} ${y - 14} L${x - 34} ${y + 44} L${x + 34} ${y + 44}Z" fill="${col}22" stroke="${col}" stroke-width="2"/><text x="${x}" y="${y + 24}" fill="${col}" font-family="Inter" font-weight="800" font-size="18" text-anchor="middle">${k}</text>`; };
+    const node = (k, col) => { const [x, y] = P[k]; return `<g class="tn"><circle cx="${x}" cy="${y}" r="22" style="fill:${col};stroke:#fff"/><text x="${x}" y="${y}" style="font-size:16px">${k}</text></g>`; };
+    const bpar = t < .5 ? P.Y : P.X;
+    const parentOf = { A: P.X, C: P.Y };
+    svg.innerHTML = line(P.X[1] < P.Y[1] ? P.X : P.Y, P.X[1] < P.Y[1] ? [P.Y[0], P.Y[1] + 12] : [P.X[0], P.X[1] + 12]) +
+      line(P.X, P.A) + line(P.Y, P.C) + line(lerp(P.Y, P.X, t), P.B) +
+      tri('A', '#9aa3c9') + tri('B', '#ffb454') + tri('C', '#9aa3c9') + node('X', '#4a5788') + node('Y', '#3568d8') +
+      `<text x="220" y="292" fill="#6b74a0" font-family="JetBrains Mono" font-size="12" text-anchor="middle">${t < .5 ? 'raíz del subárbol: X' : 'raíz del subárbol: Y'}</text>`;
+  }
+  function animate(to) {
+    if (anim || state === to) return; anim = true;
+    const from = state === 1 ? 0 : 1, target = to === 1 ? 0 : 1, t0 = performance.now();
+    (function step(now) {
+      let k = Math.min(1, (now - t0) / 900); const e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+      frame(from + (target - from) * e);
+      if (k < 1) requestAnimationFrame(step); else { state = to; anim = false; }
+    })(t0);
+  }
+  document.getElementById('rotL').onclick = () => animate(2);
+  document.getElementById('rotR').onclick = () => animate(1);
+  frame(0);
+})();
+
+/* ================= laboratorio BST / AVL ================= */
+(function () {
+  let mode = 'avl', root = null, history = [], rots = 0;
+  const h = n => n ? n.altura : -1;
+  const upd = n => { n.altura = 1 + Math.max(h(n.izq), h(n.der)); };
+  const sk = n => h(n.der) - h(n.izq);
+  const rl = x => { const y = x.der; x.der = y.izq; y.izq = x; upd(x); upd(y); rots++; return y; };
+  const rr = y => { const x = y.izq; y.izq = x.der; x.der = y; upd(y); upd(x); rots++; return x; };
+  const bal = n => {
+    upd(n); if (mode !== 'avl') return n;
+    if (sk(n) === 2) { if (sk(n.der) < 0) n.der = rr(n.der); return rl(n); }
+    if (sk(n) === -2) { if (sk(n.izq) > 0) n.izq = rl(n.izq); return rr(n); }
+    return n;
+  };
+  const ins = (n, c) => { if (!n) return { clave: c, izq: null, der: null, altura: 0 }; if (c < n.clave) n.izq = ins(n.izq, c); else if (c > n.clave) n.der = ins(n.der, c); else return n; return bal(n); };
+  const del = (n, c) => {
+    if (!n) return null;
+    if (c < n.clave) n.izq = del(n.izq, c); else if (c > n.clave) n.der = del(n.der, c);
+    else { if (!n.izq) return n.der; if (!n.der) return n.izq; let s = n.der; while (s.izq) s = s.izq; n.clave = s.clave; n.der = del(n.der, s.clave); }
+    return bal(n);
+  };
+  const path = c => { const p = []; let n = root; while (n) { p.push(n.clave); if (c === n.clave) return { p, found: true }; n = c < n.clave ? n.izq : n.der; } return { p, found: false }; };
+  const count = n => n ? 1 + count(n.izq) + count(n.der) : 0;
+  const el = id => document.getElementById(id);
+  function draw(hl = {}) {
+    const n = count(root);
+    el('pgTree').innerHTML = renderTree(root, { hl, dx: n > 20 ? 38 : 48, r: n > 20 ? 15 : 18, maxW: 1150, badge: x => mode === 'avl' || true ? { t: (sk(x) > 0 ? '+' : '') + sk(x), bad: Math.abs(sk(x)) > 1 } : null });
+    el('pgN').textContent = n; el('pgH').textContent = root ? h(root) : '—';
+    el('pgOpt').textContent = n ? Math.floor(Math.log2(n)) : '—'; el('pgRot').textContent = rots;
+    el('pgH').style.color = root && h(root) > 2 * Math.log2(n + 1) ? 'var(--bad)' : '';
+  }
+  let busy = false;
+  function animatePath(p, finalCls, done) {
+    busy = true; let i = 0;
+    (function tick() {
+      const hl = {}; p.slice(0, i + 1).forEach((k, j) => hl[k] = j === i ? 'active' : 'path');
+      draw(hl);
+      if (++i < p.length) setTimeout(tick, 380); else setTimeout(() => { busy = false; done(); }, 380);
+    })();
+  }
+  const msg = t => el('pgMsg').textContent = t;
+  function insert(v, quick) {
+    if (isNaN(v)) return msg('Escribe un número');
+    const { p, found } = path(v);
+    if (found) { if (!quick) animatePath(p, '', () => { draw({ [v]: 'found' }); msg(`${v} ya existe: con claves únicas se ignora`); }); return; }
+    const doIt = () => { rots = 0; root = ins(root, v); history.push(v); draw({ [v]: 'new' }); msg(`insertar(${v}): ${p.length} comparaciones · ${rots} rotaciones`); };
+    if (quick || !p.length) doIt(); else animatePath(p, '', doIt);
+  }
+  el('pgIns').onclick = () => !busy && insert(parseInt(el('pgVal').value));
+  el('pgVal').addEventListener('keydown', e => { if (e.key === 'Enter' && !busy) insert(parseInt(el('pgVal').value)); });
+  el('pgFind').onclick = () => {
+    if (busy) return; const v = parseInt(el('pgVal').value); const { p, found } = path(v);
+    if (!p.length) return msg('Árbol vacío');
+    animatePath(p, '', () => { draw(found ? { [v]: 'found' } : {}); msg(found ? `buscar(${v}): encontrado en ${p.length} comparaciones` : `buscar(${v}): no está (${p.length} comparaciones)`); });
+  };
+  el('pgDel').onclick = () => {
+    if (busy) return; const v = parseInt(el('pgVal').value); const { p, found } = path(v);
+    if (!found) return msg(`${v} no está en el árbol`);
+    animatePath(p, '', () => { draw({ [v]: 'del' }); setTimeout(() => { rots = 0; root = del(root, v); history = history.filter(x => x !== v); draw(); msg(`eliminar(${v}) · ${rots} rotaciones`); }, 500); });
+  };
+  el('pgSorted').onclick = () => { if (busy) return; root = null; history = []; rots = 0; for (let k = 1; k <= 15; k++) { root = ins(root, k); history.push(k); } draw(); msg(mode === 'avl' ? `AVL con 1…15 ordenados: altura ${h(root)} (${rots} rotaciones en total)` : `BST con 1…15 ordenados: ¡degenera en lista! altura ${h(root)}`); };
+  el('pgRand').onclick = () => { if (busy) return; let added = 0; rots = 0; while (added < 10) { const v = 1 + Math.floor(Math.random() * 99); if (!path(v).found) { root = ins(root, v); history.push(v); added++; } } draw(); msg(`10 claves aleatorias insertadas · ${rots} rotaciones`); };
+  el('pgClear').onclick = () => { if (busy) return; root = null; history = []; rots = 0; draw(); msg('Árbol vacío: raíz = null en O(1)'); };
+  function setMode(m) {
+    mode = m; el('pgAvl').classList.toggle('sel', m === 'avl'); el('pgBst').classList.toggle('sel', m === 'bst');
+    const keys = history.slice(); root = null; rots = 0; keys.forEach(k => root = ins(root, k)); draw();
+    msg(`Modo ${m === 'avl' ? 'AVL' : 'BST sin balanceo'}: se reconstruyó con el mismo orden de inserción`);
+  }
+  el('pgAvl').onclick = () => !busy && setMode('avl');
+  el('pgBst').onclick = () => !busy && setMode('bst');
+  [50, 30, 70, 20, 40, 60, 80].forEach(k => { root = ins(root, k); history.push(k); }); rots = 0;
+  draw();
+})();
+</script>
+</body>
+</html>
